@@ -8,8 +8,8 @@ interface Props {
   data: TradeChartData;
 }
 
-const ENTRY_COUNT = 375; // 09:15 .. 15:29
-const EXIT_COUNT = 46;   // 09:15 .. 10:00
+const ENTRY_COUNT = 375;
+const EXIT_COUNT = 46;
 const SESSION_GAP = 14;
 const TOTAL_SLOTS = ENTRY_COUNT + EXIT_COUNT + SESSION_GAP;
 
@@ -80,8 +80,8 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
   const yPos = (val: number) =>
     margin.t + plotH * (1 - (val - lo) / Math.max(0.01, hi - lo));
 
-  const sigIdx = 364; // 15:19
-  const entryIdx = 365; // 15:20
+  const sigIdx = 364;
+  const entryIdx = 365;
   const exitIdx = ENTRY_COUNT + (data.exitTimeIst === '09:15' ? 0 : 1);
 
   const entryVal = allCandles[entryIdx]?.open ?? data.signalSpotIndex;
@@ -92,8 +92,8 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
   const candleWidth = Math.max(1, (plotW / TOTAL_SLOTS) * 0.72);
 
   const isWin = data.points > 0;
-  const exitColor = isWin ? '#10b981' : '#f43f5e';
-  const entryColor = '#38bdf8';
+  const exitColor = isWin ? '#15803d' : '#dc2626';
+  const entryColor = '#0f172a';
 
   const handlePointerMove = (e: React.PointerEvent<SVGRectElement>) => {
     const svg = svgRef.current;
@@ -120,50 +120,47 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
   return (
     <div
       ref={containerRef}
-      className="rounded-xl border border-slate-700/80 bg-[#0b1220] p-4 space-y-3"
+      className="rounded-xl border border-sky-200 bg-white p-4 space-y-3 shadow-sm"
       data-testid={`overnight-chart-${data.tradeId}`}
     >
-      {/* Chart Header — Option Premium & Stop-Loss Info kept strictly off index price axis */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800 text-xs">
+      {/* Chart Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-100 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-white text-sm">
+          <span className="font-bold text-slate-950 text-sm">
             {data.index} | {data.entryDate} → {data.exitDate}
           </span>
-          <span className="font-mono font-semibold text-cyan-300">{data.optionContract}</span>
+          <span className="font-mono font-bold text-slate-950">{data.optionContract}</span>
           <OptionBadge type={data.optionType} />
-          <span className="text-slate-400">
-            Expiry: <span className="font-mono text-slate-200">{data.expiry}</span>
+          <span className="text-slate-600">
+            Expiry: <span className="font-mono font-semibold text-slate-950">{data.expiry}</span>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 font-mono">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-slate-950">
           <span>
-            Buy: <strong className="text-white">₹{data.entryPremium.toFixed(2)}</strong> at{' '}
-            {data.entryTimeIst}
+            Buy: <strong>₹{data.entryPremium.toFixed(2)}</strong> at {data.entryTimeIst}
           </span>
-          <span className="text-rose-300">
+          <span className="text-red-600">
             SL: <strong>₹{data.stopLossPremium.toFixed(2)}</strong> (−{data.stopLossPct}%)
           </span>
           <span>
-            Sell: <strong className="text-white">₹{data.exitPremium.toFixed(2)}</strong> at{' '}
-            {data.exitTimeIst} next day
+            Sell: <strong>₹{data.exitPremium.toFixed(2)}</strong> at {data.exitTimeIst} next day
           </span>
           <ExitReasonBadge reason={data.exitReason} />
-          <span className={`font-bold ${data.points >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <span className={`font-bold ${data.points >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
             {data.points > 0 ? '+' : ''}
             {data.points.toFixed(2)} option pts
           </span>
         </div>
       </div>
 
-      {/* Missing data notice (never fabricated) */}
       {!validCandles.length ? (
-        <div className="py-10 px-4 rounded-lg bg-slate-900/70 border border-amber-500/30 text-center space-y-2">
-          <AlertCircle className="w-6 h-6 text-amber-400 mx-auto" />
-          <div className="text-sm font-semibold text-amber-200">
+        <div className="py-10 px-4 rounded-lg bg-[#f0f9ff] border border-sky-200 text-center space-y-2">
+          <AlertCircle className="w-6 h-6 text-red-600 mx-auto" />
+          <div className="text-sm font-semibold text-slate-950">
             Historical 1-Minute Index Candles Unavailable
           </div>
-          <p className="text-xs text-slate-400 max-w-lg mx-auto">
+          <p className="text-xs text-slate-600 max-w-lg mx-auto">
             {data.dataWarning ||
               `No actual 1-minute ${data.index} candles exist for ${data.entryDate} → ${data.exitDate}. Missing data is never fabricated.`}
           </p>
@@ -178,28 +175,14 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
             role="img"
             aria-label={`${data.index} 1-minute candlestick chart for ${data.entryDate} to ${data.exitDate}`}
           >
-            {/* Horizontal gridlines & left index price axis */}
+            {/* Horizontal gridlines & left price axis */}
             {[0, 1, 2, 3, 4].map((k) => {
               const v = lo + ((hi - lo) * k) / 4;
               const y = yPos(v);
               return (
                 <g key={k}>
-                  <line
-                    x1={margin.l}
-                    x2={width - margin.r}
-                    y1={y}
-                    y2={y}
-                    stroke="#1e293b"
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={margin.l - 8}
-                    y={y + 4}
-                    textAnchor="end"
-                    fontSize={11}
-                    fill="#94a3b8"
-                    className="font-mono"
-                  >
+                  <line x1={margin.l} x2={width - margin.r} y1={y} y2={y} stroke="#e2e8f0" strokeWidth={1} />
+                  <text x={margin.l - 8} y={y + 4} textAnchor="end" fontSize={11} fill="#0f172a" className="font-mono">
                     {Math.round(v).toLocaleString('en-IN')}
                   </text>
                 </g>
@@ -218,20 +201,12 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
                 [405, '09:45'],
               ] as const
             ).map(([idx, label]) => (
-              <text
-                key={`${idx}-${label}`}
-                x={xPos(idx)}
-                y={height - 10}
-                textAnchor="middle"
-                fontSize={11}
-                fill="#94a3b8"
-                className="font-mono"
-              >
+              <text key={`${idx}-${label}`} x={xPos(idx)} y={height - 10} textAnchor="middle" fontSize={11} fill="#334155" className="font-mono">
                 {label}
               </text>
             ))}
 
-            {/* Session separator & both trading dates */}
+            {/* Session separator & dates */}
             <line
               x1={separatorX}
               x2={separatorX}
@@ -241,86 +216,64 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
               strokeDasharray="4 4"
               strokeWidth={1.2}
             />
-            <text x={margin.l} y={margin.t - 10} fontSize={11} fill="#cbd5e1" className="font-mono font-semibold">
+            <text x={margin.l} y={margin.t - 10} fontSize={11} fill="#0f172a" className="font-mono font-semibold">
               Session 1: {data.entryDate} ({data.index})
             </text>
-            <text
-              x={width - margin.r}
-              y={margin.t - 10}
-              textAnchor="end"
-              fontSize={11}
-              fill="#cbd5e1"
-              className="font-mono font-semibold"
-            >
+            <text x={width - margin.r} y={margin.t - 10} textAnchor="end" fontSize={11} fill="#0f172a" className="font-mono font-semibold">
               Session 2: {data.exitDate} (to 10:00)
             </text>
 
-            {/* Holding period shaded region from 15:20 entry to next-day exit */}
+            {/* Shaded holding period (very light sky blue) */}
             <rect
               x={xPos(entryIdx)}
               y={margin.t}
               width={Math.max(2, xPos(exitIdx) - xPos(entryIdx))}
               height={plotH}
-              fill="#38bdf8"
-              opacity={0.11}
+              fill="#bae6fd"
+              opacity={0.45}
             />
 
-            {/* Today's 09:15 opening reference line */}
+            {/* 09:15 Open reference line */}
             <line
               x1={xPos(0)}
               x2={xPos(ENTRY_COUNT - 1)}
               y1={yPos(data.dayOpenIndex)}
               y2={yPos(data.dayOpenIndex)}
-              stroke="#f59e0b"
+              stroke="#0f172a"
               strokeDasharray="5 4"
-              strokeWidth={1.2}
+              strokeWidth={1.1}
             />
-            <text
-              x={xPos(4)}
-              y={yPos(data.dayOpenIndex) - 6}
-              fontSize={11}
-              fill="#fbbf24"
-              className="font-mono"
-            >
+            <text x={xPos(4)} y={yPos(data.dayOpenIndex) - 6} fontSize={11} fill="#0f172a" className="font-mono font-semibold">
               09:15 Open {formatNum(data.dayOpenIndex)}
             </text>
 
-            {/* 1-Minute Index OHLC Candlesticks */}
+            {/* 1-Minute Candlesticks */}
             {allCandles.map((c, i) => {
               if (!c) return null;
               const up = c.close >= c.open;
-              const color = up ? '#10b981' : '#f43f5e';
+              const color = up ? '#16a34a' : '#dc2626';
               const cx = xPos(i);
               const yOpen = yPos(c.open);
               const yClose = yPos(c.close);
-              const bodyTop = Math.min(yOpen, yClose);
-              const bodyH = Math.max(1, Math.abs(yClose - yOpen));
               return (
                 <g key={i}>
-                  <line
-                    x1={cx}
-                    x2={cx}
-                    y1={yPos(c.high)}
-                    y2={yPos(c.low)}
-                    stroke={color}
-                    strokeWidth={0.9}
-                  />
+                  <line x1={cx} x2={cx} y1={yPos(c.high)} y2={yPos(c.low)} stroke={color} strokeWidth={0.9} />
                   <rect
                     x={cx - candleWidth / 2}
-                    y={bodyTop}
+                    y={Math.min(yOpen, yClose)}
                     width={candleWidth}
-                    height={bodyH}
+                    height={Math.max(1, Math.abs(yClose - yOpen))}
                     fill={color}
                   />
                 </g>
               );
             })}
 
-            {/* 15:19 Signal Evaluation Marker */}
-            <circle cx={xPos(sigIdx)} cy={yPos(sigVal)} r={3.5} fill="#f59e0b" />
+            {/* 15:19 Signal Evaluation */}
+            <circle cx={xPos(sigIdx)} cy={yPos(sigVal)} r={3.5} fill="#0f172a" />
 
-            {/* 15:20 BUY Marker + Label */}
-            <circle cx={xPos(entryIdx)} cy={yPos(entryVal)} r={5.5} fill={entryColor} stroke="#0b1220" strokeWidth={1.5} />
+            {/* 15:20 BUY Marker */}
+            <circle cx={xPos(entryIdx)} cy={yPos(entryVal)} r={5.5} fill={entryColor} stroke="#ffffff" strokeWidth={1.5} />
             <text
               x={xPos(entryIdx) - 6}
               y={yPos(entryVal) + (data.optionType === 'CE' ? 20 : -12)}
@@ -329,21 +282,21 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
               fontWeight={700}
               fill={entryColor}
               paintOrder="stroke"
-              stroke="#0b1220"
+              stroke="#ffffff"
               strokeWidth={3}
               className="font-mono"
             >
               BUY {data.optionType} {data.entryTimeIst} · {formatNum(entryVal)}
             </text>
 
-            {/* Next-day Exit Marker + Label */}
+            {/* Next-day Exit Marker */}
             <rect
               x={xPos(exitIdx) - 5}
               y={yPos(exitVal) - 5}
               width={10}
               height={10}
               fill={exitColor}
-              stroke="#0b1220"
+              stroke="#ffffff"
               strokeWidth={1.5}
             />
             <text
@@ -354,27 +307,18 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
               fontWeight={700}
               fill={exitColor}
               paintOrder="stroke"
-              stroke="#0b1220"
+              stroke="#ffffff"
               strokeWidth={3}
               className="font-mono"
             >
               SELL {data.exitTimeIst} ({exitReasonLabel(data.exitReason)})
             </text>
 
-            {/* Vertical Crosshair */}
+            {/* Crosshair */}
             {hoverIdx !== null && (
-              <line
-                x1={hoveredX}
-                x2={hoveredX}
-                y1={margin.t}
-                y2={height - margin.b}
-                stroke="#94a3b8"
-                strokeWidth={1}
-                strokeDasharray="2 2"
-              />
+              <line x1={hoveredX} x2={hoveredX} y1={margin.t} y2={height - margin.b} stroke="#475569" strokeWidth={1} strokeDasharray="2 2" />
             )}
 
-            {/* Transparent pointer capture layer */}
             <rect
               data-testid="chart-hover-layer"
               x={margin.l}
@@ -387,53 +331,51 @@ export const OvernightTradeChart: React.FC<Props> = ({ data }) => {
             />
           </svg>
 
-          {/* Interactive Hover Tooltip */}
           {hoverIdx !== null && (
             <div
               data-testid="chart-tooltip"
-              className="pointer-events-none absolute top-7 z-20 rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-xs shadow-xl font-mono min-w-[170px]"
+              className="pointer-events-none absolute top-7 z-20 rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs shadow-lg font-mono min-w-[175px]"
               style={{
-                left: hoveredX > width - 210 ? Math.max(8, hoveredX - 185) : hoveredX + 12,
+                left: hoveredX > width - 210 ? Math.max(8, hoveredX - 190) : hoveredX + 12,
               }}
             >
-              <div className="text-cyan-300 font-semibold border-b border-slate-800 pb-1 mb-1">
+              <div className="text-slate-950 font-bold border-b border-sky-100 pb-1 mb-1">
                 {hoveredDate} · {hoveredCandle ? hoveredCandle.timeIst : '—'} IST
               </div>
               {hoveredCandle ? (
                 <div className="space-y-0.5 text-[11px]">
                   <div className="flex justify-between gap-4">
-                    <span className="text-slate-400">Open</span>
-                    <span className="text-white">{formatNum(hoveredCandle.open)}</span>
+                    <span className="text-slate-600">Open</span>
+                    <span className="text-slate-950 font-semibold">{formatNum(hoveredCandle.open)}</span>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <span className="text-slate-400">High</span>
-                    <span className="text-emerald-300">{formatNum(hoveredCandle.high)}</span>
+                    <span className="text-slate-600">High</span>
+                    <span className="text-emerald-700 font-semibold">{formatNum(hoveredCandle.high)}</span>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <span className="text-slate-400">Low</span>
-                    <span className="text-rose-300">{formatNum(hoveredCandle.low)}</span>
+                    <span className="text-slate-600">Low</span>
+                    <span className="text-red-600 font-semibold">{formatNum(hoveredCandle.low)}</span>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <span className="text-slate-400">Close</span>
-                    <span className="text-white">{formatNum(hoveredCandle.close)}</span>
+                    <span className="text-slate-600">Close</span>
+                    <span className="text-slate-950 font-semibold">{formatNum(hoveredCandle.close)}</span>
                   </div>
                 </div>
               ) : (
-                <div className="text-amber-300 text-[11px]">No candle at this minute</div>
+                <div className="text-red-600 text-[11px]">No candle at this minute</div>
               )}
             </div>
           )}
         </div>
       )}
 
-      {/* Footer note */}
-      <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+      <div className="text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
         <span>
           {data.index} 1-minute index candles ({data.entrySession.source || 'source unavailable'}):
           full entry day + next morning to 10:00. Shaded region = overnight holding period. The 30%
           stop-loss (₹{data.stopLossPremium.toFixed(2)}) applies to the option premium, not an index level.
         </span>
-        {data.dataWarning && <span className="text-amber-300">{data.dataWarning}</span>}
+        {data.dataWarning && <span className="text-red-600 font-medium">{data.dataWarning}</span>}
       </div>
     </div>
   );

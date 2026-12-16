@@ -5,6 +5,10 @@ import { IndexSymbol, LivePositionDTO } from '../shared/types';
 import { formatInr, formatPct } from '../utils/format';
 import { OptionBadge, StateBadge } from '../components/common/Badge';
 
+function todayIstIso(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
+
 export const LivePositionsPage: React.FC = () => {
   const [positions, setPositions] = useState<LivePositionDTO[]>([]);
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
@@ -12,16 +16,16 @@ export const LivePositionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  // Paper execution test form state
+  // Paper execution test form — no hardcoded fake prices
   const [simIndex, setSimIndex] = useState<IndexSymbol>('NIFTY');
-  const [simDate, setSimDate] = useState('2026-12-16');
-  const [simOpen, setSimOpen] = useState('25950');
-  const [simClose, setSimClose] = useState('26040');
-  const [simPrem, setSimPrem] = useState('200');
+  const [simDate, setSimDate] = useState(todayIstIso());
+  const [simOpen, setSimOpen] = useState('');
+  const [simClose, setSimClose] = useState('');
+  const [simPrem, setSimPrem] = useState('');
 
   // Next-day exit tick simulator
-  const [exitPremium, setExitPremium] = useState('170');
-  const [exitDate, setExitDate] = useState('2026-12-17');
+  const [exitPremium, setExitPremium] = useState('');
+  const [exitDate, setExitDate] = useState(todayIstIso());
   const [exitTime, setExitTime] = useState('09:16');
   const [isOpening0915, setIsOpening0915] = useState(false);
 
@@ -43,6 +47,10 @@ export const LivePositionsPage: React.FC = () => {
 
   const handlePaperEntry = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!simOpen || !simClose || !simPrem) {
+      setStatusMsg('Enter 09:15 Open, 15:19 Close, and Option Premium before submitting.');
+      return;
+    }
     setStatusMsg(null);
     try {
       const res = await api.triggerPaperEntry({
@@ -60,6 +68,10 @@ export const LivePositionsPage: React.FC = () => {
   };
 
   const handleExitTick = async (positionId: string) => {
+    if (!exitPremium) {
+      setStatusMsg('Enter the Market Premium (₹) before sending an exit tick.');
+      return;
+    }
     setStatusMsg(null);
     try {
       const res = await api.triggerPaperExitTick({
@@ -92,46 +104,40 @@ export const LivePositionsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Live & Paper Positions</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-950">Live & Paper Positions</h1>
+          <p className="text-sm text-slate-600">
             Independent NIFTY and SENSEX overnight positions with original 30% option premium stop-loss tracking
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleReconcile}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700"
-          >
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Reconcile Broker
+          <button onClick={handleReconcile} className="ob-btn-secondary">
+            <ShieldCheck className="w-4 h-4 text-emerald-700" /> Reconcile Broker
           </button>
-          <button
-            onClick={load}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700"
-          >
+          <button onClick={load} className="ob-btn-secondary">
             <RefreshCw className="w-4 h-4" /> Refresh
           </button>
         </div>
       </div>
 
       {statusMsg && (
-        <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/30 px-4 py-2.5 text-xs text-cyan-200">
+        <div className="rounded-lg border border-sky-300 bg-[#f0f9ff] px-4 py-2.5 text-xs text-slate-950 font-medium">
           {statusMsg}
         </div>
       )}
 
       {/* Open Positions Table */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1424] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-white">
+      <div className="ob-card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-sky-100 bg-[#f8fcff] flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-950">
             Open Overnight Positions ({positions.length})
           </h2>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-600">
             SL is inactive overnight · Activates at 09:15 IST next trading day
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-900/80 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+            <thead className="bg-[#f0f9ff] text-slate-700 uppercase text-[11px] border-b border-sky-200">
               <tr>
                 <th className="px-4 py-3">Index</th>
                 <th className="px-4 py-3">Contract</th>
@@ -146,54 +152,54 @@ export const LivePositionsPage: React.FC = () => {
                 <th className="px-4 py-3 text-right">Current P&L</th>
                 <th className="px-4 py-3">Next Scheduled Action</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Paper Tick</th>
+                <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-sky-100">
               {loading ? (
                 <tr>
-                  <td colSpan={14} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={14} className="px-4 py-8 text-center text-slate-600">
                     Loading positions...
                   </td>
                 </tr>
               ) : positions.length === 0 ? (
                 <tr>
-                  <td colSpan={14} className="px-4 py-10 text-center text-slate-400">
-                    No open positions. Use the Paper Execution Simulator below to test a 15:20 entry.
+                  <td colSpan={14} className="px-4 py-10 text-center text-slate-600">
+                    No open positions right now.
                   </td>
                 </tr>
               ) : (
                 positions.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-bold text-white">{p.index}</td>
-                    <td className="px-4 py-3 font-mono text-cyan-300">{p.contractSymbol}</td>
+                  <tr key={p.id} className="hover:bg-[#f0f9ff]/60 transition-colors">
+                    <td className="px-4 py-3 font-bold text-slate-950">{p.index}</td>
+                    <td className="px-4 py-3 font-mono font-semibold text-slate-950">{p.contractSymbol}</td>
                     <td className="px-4 py-3">
                       <OptionBadge type={p.optionType} />
                     </td>
-                    <td className="px-4 py-3 text-right font-mono">{p.strike}</td>
-                    <td className="px-4 py-3 font-mono text-slate-300">{p.expiry}</td>
-                    <td className="px-4 py-3 text-right font-mono">₹{p.entryPremium.toFixed(2)}</td>
-                    <td className="px-4 py-3 text-right font-mono">{p.quantity}</td>
-                    <td className="px-4 py-3 text-right font-mono">{p.lots}</td>
-                    <td className="px-4 py-3 text-right font-mono text-rose-300">
+                    <td className="px-4 py-3 text-right font-mono text-slate-950">{p.strike}</td>
+                    <td className="px-4 py-3 font-mono text-slate-700">{p.expiry}</td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.entryPremium.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-950">{p.quantity}</td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-950">{p.lots}</td>
+                    <td className="px-4 py-3 text-right font-mono font-semibold text-red-600">
                       ₹{p.originalStopLoss.toFixed(2)}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono">₹{p.currentPremium.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.currentPremium.toFixed(2)}</td>
                     <td
-                      className={`px-4 py-3 text-right font-mono font-semibold ${
-                        p.unrealizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      className={`px-4 py-3 text-right font-mono font-bold ${
+                        p.unrealizedPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
                       }`}
                     >
                       {formatInr(p.unrealizedPnl, true)} ({formatPct(p.unrealizedPnlPct)})
                     </td>
-                    <td className="px-4 py-3 text-slate-300 max-w-[240px]">{p.nextScheduledAction}</td>
+                    <td className="px-4 py-3 text-slate-700 max-w-[240px]">{p.nextScheduledAction}</td>
                     <td className="px-4 py-3">
                       <StateBadge state={p.state} />
                     </td>
                     <td className="px-4 py-3">
                       <button
                         onClick={() => handleExitTick(p.id)}
-                        className="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-semibold whitespace-nowrap"
+                        className="ob-btn-primary py-1 px-2.5 text-[11px]"
                       >
                         Send Exit Tick
                       </button>
@@ -208,122 +214,121 @@ export const LivePositionsPage: React.FC = () => {
 
       {/* Paper Trading Execution Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <form
-          onSubmit={handlePaperEntry}
-          className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4"
-        >
+        <form onSubmit={handlePaperEntry} className="ob-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">Paper 15:20 Entry Simulator</h3>
-            <span className="text-[11px] text-amber-300 font-mono">PAPER MODE</span>
+            <h3 className="text-sm font-bold text-slate-950">Paper 15:20 Entry Tester</h3>
+            <span className="text-[11px] font-mono font-semibold text-slate-700 bg-[#f0f9ff] border border-sky-200 px-2 py-0.5 rounded">
+              PAPER MODE
+            </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-slate-400">Index</span>
+              <span className="text-slate-600 font-medium">Index</span>
               <select
                 value={simIndex}
                 onChange={(e) => setSimIndex(e.target.value as IndexSymbol)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white"
+                className="ob-input"
               >
                 <option value="NIFTY">NIFTY</option>
                 <option value="SENSEX">SENSEX</option>
               </select>
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Trading Date</span>
+              <span className="text-slate-600 font-medium">Trading Date</span>
               <input
                 type="date"
                 value={simDate}
                 onChange={(e) => setSimDate(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Option Premium (₹)</span>
+              <span className="text-slate-600 font-medium">Option Premium (₹)</span>
               <input
                 type="number"
                 step="0.05"
+                placeholder="e.g. 150.00"
                 value={simPrem}
                 onChange={(e) => setSimPrem(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">09:15 Open</span>
+              <span className="text-slate-600 font-medium">09:15 Open</span>
               <input
                 type="number"
                 step="0.05"
+                placeholder="Enter 09:15 open"
                 value={simOpen}
                 onChange={(e) => setSimOpen(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">15:19 Close</span>
+              <span className="text-slate-600 font-medium">15:19 Close</span>
               <input
                 type="number"
                 step="0.05"
+                placeholder="Enter 15:19 close"
                 value={simClose}
                 onChange={(e) => setSimClose(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
             <div className="flex items-end">
-              <button
-                type="submit"
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold"
-              >
-                <Play className="w-3.5 h-3.5" /> Execute 15:20 Entry
+              <button type="submit" className="ob-btn-primary w-full">
+                <Play className="w-3.5 h-3.5" /> Execute Entry
               </button>
             </div>
           </div>
         </form>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4">
+        <div className="ob-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">Next-Day Exit / SL Tick Parameters</h3>
-            <span className="text-[11px] text-slate-400">Click "Send Exit Tick" on any open position</span>
+            <h3 className="text-sm font-bold text-slate-950">Next-Day Exit / SL Tick Tester</h3>
+            <span className="text-[11px] text-slate-600">Click "Send Exit Tick" on an open position</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-slate-400">Next Date</span>
+              <span className="text-slate-600 font-medium">Next Date</span>
               <input
                 type="date"
                 value={exitDate}
                 onChange={(e) => setExitDate(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Time (IST)</span>
+              <span className="text-slate-600 font-medium">Time (IST)</span>
               <input
                 type="text"
                 value={exitTime}
                 onChange={(e) => setExitTime(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Market Premium (₹)</span>
+              <span className="text-slate-600 font-medium">Market Premium (₹)</span>
               <input
                 type="number"
                 step="0.05"
+                placeholder="Enter LTP"
                 value={exitPremium}
                 onChange={(e) => setExitPremium(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono"
+                className="ob-input font-mono"
               />
             </label>
-            <label className="flex items-center gap-2 pt-5 cursor-pointer">
+            <label className="flex items-center gap-2 pt-5 cursor-pointer text-slate-800">
               <input
                 type="checkbox"
                 checked={isOpening0915}
                 onChange={(e) => setIsOpening0915(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900"
               />
-              <span className="text-slate-300">09:15 Open Tick</span>
+              <span>09:15 Open Tick</span>
             </label>
           </div>
-          <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+          <div className="text-[11px] text-slate-600 flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
             Opening ≤ Original SL at 09:15 triggers GAP_DOWN_STOP_LOSS at actual market price.
           </div>
         </div>
@@ -331,28 +336,25 @@ export const LivePositionsPage: React.FC = () => {
 
       {/* Recent Orders & Stop-Loss Events */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <h3 className="text-sm font-bold text-white mb-3">Recent Orders ({orders.length})</h3>
+        <div className="ob-card p-4">
+          <h3 className="text-sm font-bold text-slate-950 mb-3">Recent Orders ({orders.length})</h3>
           <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
             {orders.length === 0 ? (
-              <div className="text-slate-500">No orders submitted yet.</div>
+              <div className="text-slate-600">No orders submitted yet.</div>
             ) : (
               orders.slice(0, 15).map((o) => (
-                <div
-                  key={String(o.id)}
-                  className="flex items-center justify-between p-2.5 rounded bg-slate-900/70 border border-slate-800"
-                >
+                <div key={String(o.id)} className="ob-subcard flex items-center justify-between p-2.5">
                   <div>
-                    <span className="font-bold text-white">{String(o.side)}</span>{' '}
-                    <span className="font-mono text-cyan-300">{String(o.contractSymbol)}</span>
-                    <div className="text-[11px] text-slate-400">{String(o.reason || '')}</div>
+                    <span className="font-bold text-slate-950">{String(o.side)}</span>{' '}
+                    <span className="font-mono font-semibold text-slate-950">{String(o.contractSymbol)}</span>
+                    <div className="text-[11px] text-slate-600">{String(o.reason || '')}</div>
                   </div>
                   <div className="text-right font-mono">
-                    <div className="text-slate-200">
+                    <div className="text-slate-950 font-semibold">
                       {String(o.filledQuantity)}/{String(o.quantity)} @ ₹
                       {o.averagePrice != null ? Number(o.averagePrice).toFixed(2) : '—'}
                     </div>
-                    <div className="text-[11px] text-emerald-400">{String(o.status)}</div>
+                    <div className="text-[11px] text-emerald-700 font-semibold">{String(o.status)}</div>
                   </div>
                 </div>
               ))
@@ -360,27 +362,23 @@ export const LivePositionsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <h3 className="text-sm font-bold text-white mb-3">Stop-Loss Events ({slEvents.length})</h3>
+        <div className="ob-card p-4">
+          <h3 className="text-sm font-bold text-slate-950 mb-3">Stop-Loss Events ({slEvents.length})</h3>
           <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
             {slEvents.length === 0 ? (
-              <div className="text-slate-500">No stop-loss events recorded yet.</div>
+              <div className="text-slate-600">No stop-loss events recorded yet.</div>
             ) : (
               slEvents.slice(0, 15).map((ev) => (
-                <div
-                  key={String(ev.id)}
-                  className="flex items-center justify-between p-2.5 rounded bg-slate-900/70 border border-slate-800"
-                >
+                <div key={String(ev.id)} className="ob-subcard flex items-center justify-between p-2.5">
                   <div>
-                    <span className="font-semibold text-rose-300">{String(ev.eventType)}</span>
-                    <div className="text-[11px] text-slate-400">{String(ev.notes || '')}</div>
+                    <span className="font-bold text-red-600">{String(ev.eventType)}</span>
+                    <div className="text-[11px] text-slate-600">{String(ev.notes || '')}</div>
                   </div>
                   <div className="text-right font-mono">
-                    <div className="text-slate-200">
-                      SL ₹{Number(ev.triggerPremium).toFixed(2)} · Obs ₹
-                      {Number(ev.observedPremium).toFixed(2)}
+                    <div className="text-slate-950 font-semibold">
+                      SL ₹{Number(ev.triggerPremium).toFixed(2)} · Obs ₹{Number(ev.observedPremium).toFixed(2)}
                     </div>
-                    <div className="text-[11px] text-slate-400">{String(ev.eventTimeIst)} IST</div>
+                    <div className="text-[11px] text-slate-600">{String(ev.eventTimeIst)} IST</div>
                   </div>
                 </div>
               ))

@@ -65,56 +65,52 @@ export const BacktestPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Historical Strategy Backtester</h1>
-        <p className="text-sm text-slate-400">
+        <h1 className="text-2xl font-bold text-slate-950">Historical Strategy Backtester</h1>
+        <p className="text-sm text-slate-600">
           Test Overnight Bullet with custom starting capital, compounding vs fixed-premium sizing, and allocations
         </p>
       </div>
 
-      {/* Backtest Configuration Form */}
-      <form
-        onSubmit={handleRun}
-        className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4"
-      >
+      <form onSubmit={handleRun} className="ob-card p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <label className="space-y-1">
-            <span className="text-slate-400">Session Name (optional)</span>
+            <span className="text-slate-700 font-semibold">Session Name (optional)</span>
             <input
               type="text"
-              placeholder="e.g. ₹10L 20+20 Compounding"
+              placeholder="e.g. Custom 20+20 Compounding"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+              className="ob-input"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-slate-400">Starting Capital (₹)</span>
+            <span className="text-slate-700 font-semibold">Starting Capital (₹)</span>
             <input
               type="number"
               min={10000}
               step={10000}
               value={startingCapital}
               onChange={(e) => setStartingCapital(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+              className="ob-input font-mono font-semibold"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-slate-400">Position Sizing Mode</span>
+            <span className="text-slate-700 font-semibold">Position Sizing Mode</span>
             <select
               value={sizingMode}
               onChange={(e) => setSizingMode(e.target.value as SizingMode)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+              className="ob-input"
             >
               <option value="COMPOUNDING">COMPOUNDING</option>
               <option value="FIXED_PREMIUM">FIXED PREMIUM</option>
             </select>
           </label>
           <label className="space-y-1">
-            <span className="text-slate-400">Index Filter</span>
+            <span className="text-slate-700 font-semibold">Index Filter</span>
             <select
               value={indexFilter}
               onChange={(e) => setIndexFilter(e.target.value as 'BOTH' | 'NIFTY' | 'SENSEX')}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+              className="ob-input"
             >
               <option value="BOTH">NIFTY + SENSEX</option>
               <option value="NIFTY">NIFTY Only</option>
@@ -123,151 +119,146 @@ export const BacktestPage: React.FC = () => {
           </label>
 
           <label className="space-y-1">
-            <span className="text-slate-400">NIFTY Allocation (%)</span>
+            <span className="text-slate-700 font-semibold">NIFTY Allocation (%)</span>
             <input
               type="number"
               min={0}
               max={100}
               value={niftyPct}
               onChange={(e) => setNiftyPct(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+              className="ob-input font-mono font-semibold"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-slate-400">SENSEX Allocation (%)</span>
+            <span className="text-slate-700 font-semibold">SENSEX Allocation (%)</span>
             <input
               type="number"
               min={0}
               max={100}
               value={sensexPct}
               onChange={(e) => setSensexPct(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+              className="ob-input font-mono font-semibold"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-slate-400">Start Date (optional)</span>
+            <span className="text-slate-700 font-semibold">Start Date (optional)</span>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+              className="ob-input font-mono"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-slate-400">End Date (optional)</span>
+            <span className="text-slate-700 font-semibold">End Date (optional)</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+              className="ob-input font-mono"
             />
           </label>
         </div>
 
-        {error && <div className="text-xs text-rose-400">{error}</div>}
+        {error && <div className="text-xs text-red-600 font-medium">{error}</div>}
 
         <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={running}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-semibold"
-          >
+          <button type="submit" disabled={running} className="ob-btn-primary px-5 py-2.5">
             <Play className="w-4 h-4" /> {running ? 'Running Backtest...' : 'Run Historical Backtest'}
           </button>
         </div>
       </form>
 
-      {/* Backtest Results */}
       {result && (
         <div className="space-y-5">
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-start gap-2">
-            <Info className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="rounded-lg border border-sky-200 bg-[#f0f9ff] p-3 text-xs text-slate-800 flex items-start gap-2">
+            <Info className="w-4 h-4 text-slate-900 shrink-0 mt-0.5" />
             <span>{result.executionAssumption}</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-            <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-              <div className="text-xs text-slate-400">Final Capital</div>
-              <div className="text-lg font-bold font-mono text-cyan-300 mt-1">
+            <div className="ob-card p-4">
+              <div className="text-xs text-slate-600">Final Capital</div>
+              <div className="text-lg font-bold font-mono text-slate-950 mt-1">
                 {formatInr(result.analytics.overall.finalCapital)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-              <div className="text-xs text-slate-400">Total Return</div>
+            <div className="ob-card p-4">
+              <div className="text-xs text-slate-600">Total Return</div>
               <div
                 className={`text-lg font-bold font-mono mt-1 ${
-                  result.analytics.overall.totalReturnPct >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  result.analytics.overall.totalReturnPct >= 0 ? 'text-emerald-700' : 'text-red-600'
                 }`}
               >
                 {formatPct(result.analytics.overall.totalReturnPct)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-              <div className="text-xs text-slate-400">Max Drawdown</div>
-              <div className="text-lg font-bold font-mono text-rose-400 mt-1">
+            <div className="ob-card p-4">
+              <div className="text-xs text-slate-600">Max Drawdown</div>
+              <div className="text-lg font-bold font-mono text-red-600 mt-1">
                 {formatPct(result.analytics.overall.maxDrawdownPct, false)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-              <div className="text-xs text-slate-400">Win Rate</div>
-              <div className="text-lg font-bold font-mono text-white mt-1">
+            <div className="ob-card p-4">
+              <div className="text-xs text-slate-600">Win Rate</div>
+              <div className="text-lg font-bold font-mono text-slate-950 mt-1">
                 {result.analytics.overall.winRatePct.toFixed(1)}%
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-              <div className="text-xs text-slate-400">Simulated Trades</div>
-              <div className="text-lg font-bold font-mono text-white mt-1">
+            <div className="ob-card p-4">
+              <div className="text-xs text-slate-600">Simulated Trades</div>
+              <div className="text-lg font-bold font-mono text-slate-950 mt-1">
                 {result.trades.length}
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
-            <h3 className="text-sm font-bold text-white mb-3">Backtest Equity Curve</h3>
+          <div className="ob-card p-5">
+            <h3 className="text-sm font-bold text-slate-950 mb-3">Backtest Equity Curve</h3>
             <EquityCurveChart
               points={result.analytics.equityCurve}
               startingCapital={result.analytics.overall.startingCapital}
             />
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
-            <h3 className="text-sm font-bold text-white mb-3">
+          <div className="ob-card p-5">
+            <h3 className="text-sm font-bold text-slate-950 mb-3">
               Simulated Trades (First 50 of {result.trades.length})
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs whitespace-nowrap">
-                <thead className="text-slate-400 border-b border-slate-800">
+                <thead className="text-slate-700 border-b border-sky-200 bg-[#f0f9ff]">
                   <tr>
-                    <th className="py-2 text-left">Date</th>
-                    <th className="py-2 text-left">Index</th>
-                    <th className="py-2 text-left">Contract</th>
-                    <th className="py-2 text-right">Buy</th>
-                    <th className="py-2 text-right">Sell</th>
-                    <th className="py-2 text-left">Exit Reason</th>
-                    <th className="py-2 text-right">Lots</th>
-                    <th className="py-2 text-right">Net P&L</th>
-                    <th className="py-2 text-right">Capital After</th>
+                    <th className="py-2 px-3 text-left">Date</th>
+                    <th className="py-2 px-3 text-left">Index</th>
+                    <th className="py-2 px-3 text-left">Contract</th>
+                    <th className="py-2 px-3 text-right">Buy</th>
+                    <th className="py-2 px-3 text-right">Sell</th>
+                    <th className="py-2 px-3 text-left">Exit Reason</th>
+                    <th className="py-2 px-3 text-right">Lots</th>
+                    <th className="py-2 px-3 text-right">Net P&L</th>
+                    <th className="py-2 px-3 text-right">Capital After</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
+                <tbody className="divide-y divide-sky-100 font-mono text-slate-950">
                   {result.trades.slice(0, 50).map((t) => (
-                    <tr key={t.id}>
-                      <td className="py-2 text-slate-300">{t.tradingDate}</td>
-                      <td className="py-2 text-white font-bold">{t.index}</td>
-                      <td className="py-2 flex items-center gap-1.5">
-                        <span className="text-cyan-300">{t.optionContract}</span>
+                    <tr key={t.id} className="hover:bg-[#f0f9ff]/50">
+                      <td className="py-2 px-3">{t.tradingDate}</td>
+                      <td className="py-2 px-3 font-bold">{t.index}</td>
+                      <td className="py-2 px-3 flex items-center gap-1.5">
+                        <span className="font-semibold">{t.optionContract}</span>
                         <OptionBadge type={t.optionType} />
                       </td>
-                      <td className="py-2 text-right">₹{t.buyingPremium.toFixed(2)}</td>
-                      <td className="py-2 text-right">₹{t.sellingPremium.toFixed(2)}</td>
-                      <td className="py-2">
+                      <td className="py-2 px-3 text-right">₹{t.buyingPremium.toFixed(2)}</td>
+                      <td className="py-2 px-3 text-right">₹{t.sellingPremium.toFixed(2)}</td>
+                      <td className="py-2 px-3">
                         <ExitReasonBadge reason={t.exitReason} />
                       </td>
-                      <td className="py-2 text-right">{t.lots}</td>
-                      <td className={`py-2 text-right font-semibold ${t.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <td className="py-2 px-3 text-right">{t.lots}</td>
+                      <td className={`py-2 px-3 text-right font-bold ${t.netPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                         {formatInr(t.netPnl, true)}
                       </td>
-                      <td className="py-2 text-right text-slate-200">{formatInr(t.capitalAfterTrade)}</td>
+                      <td className="py-2 px-3 text-right font-semibold">{formatInr(t.capitalAfterTrade)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -278,40 +269,40 @@ export const BacktestPage: React.FC = () => {
       )}
 
       {/* Saved Sessions */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-          <History className="w-4 h-4 text-cyan-400" /> Saved Backtest Sessions ({sessions.length})
+      <div className="ob-card p-5">
+        <h3 className="text-sm font-bold text-slate-950 mb-3 flex items-center gap-2">
+          <History className="w-4 h-4 text-slate-900" /> Saved Backtest Sessions ({sessions.length})
         </h3>
         {sessions.length === 0 ? (
-          <div className="text-xs text-slate-500">No backtest sessions saved yet. Run a backtest above.</div>
+          <div className="text-xs text-slate-600">No backtest sessions saved yet. Run a backtest above.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="text-slate-400 border-b border-slate-800">
+              <thead className="text-slate-700 border-b border-sky-200 bg-[#f0f9ff]">
                 <tr>
-                  <th className="py-2 text-left">Name</th>
-                  <th className="py-2 text-left">Sizing</th>
-                  <th className="py-2 text-right">Start Cap</th>
-                  <th className="py-2 text-right">Final Cap</th>
-                  <th className="py-2 text-right">Return</th>
-                  <th className="py-2 text-right">Max DD</th>
-                  <th className="py-2 text-right">Win Rate</th>
+                  <th className="py-2 px-3 text-left">Name</th>
+                  <th className="py-2 px-3 text-left">Sizing</th>
+                  <th className="py-2 px-3 text-right">Start Cap</th>
+                  <th className="py-2 px-3 text-right">Final Cap</th>
+                  <th className="py-2 px-3 text-right">Return</th>
+                  <th className="py-2 px-3 text-right">Max DD</th>
+                  <th className="py-2 px-3 text-right">Win Rate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono">
+              <tbody className="divide-y divide-sky-100 font-mono text-slate-950">
                 {sessions.map((s) => (
-                  <tr key={s.id}>
-                    <td className="py-2 text-white font-sans font-medium">{s.name}</td>
-                    <td className="py-2 text-slate-300">
+                  <tr key={s.id} className="hover:bg-[#f0f9ff]/50">
+                    <td className="py-2 px-3 font-sans font-semibold">{s.name}</td>
+                    <td className="py-2 px-3 text-slate-700">
                       {s.sizingMode} ({s.niftyAllocationPct}%/{s.sensexAllocationPct}%)
                     </td>
-                    <td className="py-2 text-right">{formatInr(s.startingCapital)}</td>
-                    <td className="py-2 text-right text-cyan-300">{formatInr(s.finalCapital)}</td>
-                    <td className={`py-2 text-right ${s.totalReturnPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <td className="py-2 px-3 text-right">{formatInr(s.startingCapital)}</td>
+                    <td className="py-2 px-3 text-right font-semibold">{formatInr(s.finalCapital)}</td>
+                    <td className={`py-2 px-3 text-right font-bold ${s.totalReturnPct >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                       {formatPct(s.totalReturnPct)}
                     </td>
-                    <td className="py-2 text-right text-rose-400">{formatPct(s.maxDrawdownPct, false)}</td>
-                    <td className="py-2 text-right">{s.winRatePct.toFixed(1)}%</td>
+                    <td className="py-2 px-3 text-right font-semibold text-red-600">{formatPct(s.maxDrawdownPct, false)}</td>
+                    <td className="py-2 px-3 text-right">{s.winRatePct.toFixed(1)}%</td>
                   </tr>
                 ))}
               </tbody>

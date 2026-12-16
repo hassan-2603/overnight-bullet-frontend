@@ -16,7 +16,7 @@ import { OptionBadge, StateBadge } from '../components/common/Badge';
 import { LiveIndexChart } from '../components/charts/LiveIndexChart';
 
 const SESSION_TIMELINE = [
-  { time: '09:15 IST', title: 'Reference Open', desc: 'Record today’s 09:15 index open for NIFTY & SENSEX' },
+  { time: '09:15 IST', title: 'Reference Open', desc: 'Capture official 09:15 index open for NIFTY & SENSEX' },
   { time: '15:19 IST', title: 'Signal Candle', desc: 'Compare 15:19 close vs 09:15 open (> CE, <= PE)' },
   { time: '15:20 IST', title: 'ATM Entry', desc: 'Buy nearest upcoming weekly ATM CE/PE independently' },
   { time: 'Overnight', title: 'Hold Position', desc: 'No intraday target, no trailing SL, SL inactive overnight' },
@@ -27,26 +27,20 @@ const SESSION_TIMELINE = [
 const IndexCard: React.FC<{ engine: IndexEngineStatus }> = ({ engine }) => {
   const pos = engine.position;
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 flex flex-col gap-4">
+    <div className="ob-card p-5 flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm ${
-              engine.index === 'NIFTY'
-                ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
-                : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
-            }`}
-          >
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm bg-[#f0f9ff] text-slate-950 border border-sky-200">
             {engine.index === 'NIFTY' ? 'NF' : 'SX'}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-white">{engine.index}</h3>
+              <h3 className="text-base font-bold text-slate-950">{engine.index}</h3>
               {engine.signalDirection && <OptionBadge type={engine.signalDirection} />}
             </div>
-            <p className="text-xs text-slate-400">
-              Lot Size: <span className="font-mono text-slate-200">{engine.lotSize}</span> · Allocation:{' '}
-              <span className="font-mono text-slate-200">{formatInr(engine.allocationAmount)}</span>
+            <p className="text-xs text-slate-600">
+              Lot Size: <span className="font-mono font-semibold text-slate-950">{engine.lotSize}</span> · Allocation:{' '}
+              <span className="font-mono font-semibold text-slate-950">{formatInr(engine.allocationAmount)}</span>
             </p>
           </div>
         </div>
@@ -54,75 +48,75 @@ const IndexCard: React.FC<{ engine: IndexEngineStatus }> = ({ engine }) => {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="bg-slate-900/70 rounded-lg p-3 border border-slate-800/80">
-          <div className="text-slate-400">09:15 Open</div>
-          <div className="font-mono text-sm font-semibold text-slate-100 mt-1">
-            {engine.dayOpen0915 != null ? engine.dayOpen0915.toLocaleString('en-IN') : 'Waiting'}
+        <div className="ob-subcard p-3">
+          <div className="text-slate-600">09:15 Open</div>
+          <div className="font-mono text-sm font-bold text-slate-950 mt-1">
+            {engine.dayOpen0915 != null ? engine.dayOpen0915.toLocaleString('en-IN') : '—'}
           </div>
         </div>
-        <div className="bg-slate-900/70 rounded-lg p-3 border border-slate-800/80">
-          <div className="text-slate-400">15:19 Close</div>
-          <div className="font-mono text-sm font-semibold text-slate-100 mt-1">
-            {engine.close1519 != null ? engine.close1519.toLocaleString('en-IN') : 'Waiting'}
+        <div className="ob-subcard p-3">
+          <div className="text-slate-600">15:19 Close / LTP</div>
+          <div className="font-mono text-sm font-bold text-slate-950 mt-1">
+            {engine.close1519 != null ? engine.close1519.toLocaleString('en-IN') : '—'}
           </div>
         </div>
-        <div className="bg-slate-900/70 rounded-lg p-3 border border-slate-800/80">
-          <div className="text-slate-400">Strike / Expiry</div>
-          <div className="font-mono text-sm font-semibold text-slate-100 mt-1">
+        <div className="ob-subcard p-3">
+          <div className="text-slate-600">Strike / Expiry</div>
+          <div className="font-mono text-sm font-bold text-slate-950 mt-1">
             {engine.selectedStrike ? `${engine.selectedStrike} ${engine.signalDirection}` : '—'}
           </div>
-          <div className="text-[11px] text-slate-400 font-mono">
+          <div className="text-[11px] text-slate-600 font-mono">
             {engine.selectedExpiry || 'No expiry'}
           </div>
         </div>
-        <div className="bg-slate-900/70 rounded-lg p-3 border border-slate-800/80">
-          <div className="text-slate-400">Affordable Lots</div>
-          <div className="font-mono text-sm font-semibold text-cyan-300 mt-1">
+        <div className="ob-subcard p-3">
+          <div className="text-slate-600">Affordable Lots</div>
+          <div className="font-mono text-sm font-bold text-slate-950 mt-1">
             {engine.affordableLots} lots
           </div>
-          <div className="text-[11px] text-slate-400 font-mono">
+          <div className="text-[11px] text-slate-600 font-mono">
             Qty: {engine.affordableLots * engine.lotSize}
           </div>
         </div>
       </div>
 
       {pos ? (
-        <div className="rounded-lg bg-cyan-950/30 border border-cyan-500/30 p-3.5 text-xs space-y-2">
+        <div className="rounded-lg bg-[#f0f9ff] border border-sky-300 p-3.5 text-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-cyan-200 font-mono">{pos.contractSymbol}</span>
+            <span className="font-bold text-slate-950 font-mono">{pos.contractSymbol}</span>
             <span
               className={`font-mono font-bold text-sm ${
-                pos.unrealizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                pos.unrealizedPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
               }`}
             >
               {formatInr(pos.unrealizedPnl, true)} ({formatPct(pos.unrealizedPnlPct)})
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-slate-300">
+          <div className="grid grid-cols-3 gap-2 text-slate-700">
             <div>
-              Entry: <span className="font-mono text-white">₹{pos.entryPremium.toFixed(2)}</span>
+              Entry: <span className="font-mono font-semibold text-slate-950">₹{pos.entryPremium.toFixed(2)}</span>
             </div>
             <div>
               SL (−30%):{' '}
-              <span className="font-mono text-rose-300">₹{pos.originalStopLoss.toFixed(2)}</span>
+              <span className="font-mono font-semibold text-red-600">₹{pos.originalStopLoss.toFixed(2)}</span>
             </div>
             <div>
-              Qty: <span className="font-mono text-white">{pos.quantity} ({pos.lots}L)</span>
+              Qty: <span className="font-mono font-semibold text-slate-950">{pos.quantity} ({pos.lots}L)</span>
             </div>
           </div>
-          <div className="text-[11px] text-slate-400">{pos.nextScheduledAction}</div>
+          <div className="text-[11px] text-slate-600">{pos.nextScheduledAction}</div>
         </div>
       ) : (
-        <div className="rounded-lg bg-slate-900/50 border border-slate-800/70 p-3 text-xs text-slate-400 flex items-center justify-between">
+        <div className="rounded-lg bg-[#f8fcff] border border-sky-100 p-3 text-xs text-slate-600 flex items-center justify-between">
           <span>No active open position for {engine.index}.</span>
-          <Link to="/positions" className="text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1">
+          <Link to="/positions" className="text-slate-950 font-semibold hover:underline inline-flex items-center gap-1">
             Open Positions <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}
 
       {engine.lastError && (
-        <div className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded px-3 py-2">
+        <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
           {engine.lastError}
         </div>
       )}
@@ -147,10 +141,10 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   if (loading) {
-    return <div className="text-sm text-slate-400 py-12 text-center">Loading Overnight Bullet terminal...</div>;
+    return <div className="text-sm text-slate-600 py-12 text-center">Loading Overnight Bullet terminal...</div>;
   }
   if (error || !data) {
-    return <div className="text-sm text-rose-400 py-12 text-center">Failed to load dashboard: {error}</div>;
+    return <div className="text-sm text-red-600 py-12 text-center">Failed to load dashboard: {error}</div>;
   }
 
   return (
@@ -158,79 +152,79 @@ export const DashboardPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Overnight Bullet Dashboard</h1>
-          <p className="text-sm text-slate-400 mt-0.5">
+          <h1 className="text-2xl font-bold text-slate-950 tracking-tight">Overnight Bullet Dashboard</h1>
+          <p className="text-sm text-slate-600 mt-0.5">
             Independent NIFTY + SENSEX overnight ATM option buying · 15:20 IST entry → 09:16 IST next-day exit
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            to="/ledger"
-            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700"
-          >
+          <Link to="/ledger" className="ob-btn-secondary">
             Trade Ledger
           </Link>
-          <Link
-            to="/settings"
-            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white"
-          >
-            Configure Capital
+          <Link to="/settings" className="ob-btn-primary">
+            Broker & Capital Settings
           </Link>
         </div>
       </div>
 
-      {/* Capital & Portfolio KPI Row */}
+      {/* Capital & Executed Account KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="ob-card p-4">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span>Total Account Capital</span>
-            <Wallet className="w-4 h-4 text-cyan-400" />
+            <Wallet className="w-4 h-4 text-slate-900" />
           </div>
-          <div className="text-xl font-bold font-mono text-white mt-2">
+          <div className="text-xl font-bold font-mono text-slate-950 mt-2">
             {formatInr(data.capital.totalCapital)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Mode: {data.capital.sizingMode}</div>
+          <div className="text-[11px] text-slate-600 mt-1">Mode: {data.capital.sizingMode}</div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <div className="text-xs text-slate-400">NIFTY Allocation</div>
-          <div className="text-xl font-bold font-mono text-cyan-300 mt-2">
+        <div className="ob-card p-4">
+          <div className="text-xs text-slate-600">NIFTY Allocation</div>
+          <div className="text-xl font-bold font-mono text-slate-950 mt-2">
             {formatInr(data.capital.niftyAllocation)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Independent NSE bucket</div>
+          <div className="text-[11px] text-slate-600 mt-1">Independent NSE bucket</div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <div className="text-xs text-slate-400">SENSEX Allocation</div>
-          <div className="text-xl font-bold font-mono text-indigo-300 mt-2">
+        <div className="ob-card p-4">
+          <div className="text-xs text-slate-600">SENSEX Allocation</div>
+          <div className="text-xl font-bold font-mono text-slate-950 mt-2">
             {formatInr(data.capital.sensexAllocation)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Independent BSE bucket</div>
+          <div className="text-[11px] text-slate-600 mt-1">Independent BSE bucket</div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <div className="text-xs text-slate-400">Unused Reserve Capital</div>
-          <div className="text-xl font-bold font-mono text-slate-200 mt-2">
+        <div className="ob-card p-4">
+          <div className="text-xs text-slate-600">Unused Reserve Capital</div>
+          <div className="text-xl font-bold font-mono text-slate-950 mt-2">
             {formatInr(data.capital.unusedCapital)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Untouched safety buffer</div>
+          <div className="text-[11px] text-slate-600 mt-1">Untouched safety buffer</div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Total Net P&L ({data.portfolio.completedTrades} trades)</span>
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
+        <div className="ob-card p-4">
+          <div className="flex items-center justify-between text-xs text-slate-600">
+            <span>Session Net P&L ({data.portfolio.completedTrades} trades)</span>
+            <TrendingUp className={`w-4 h-4 ${data.portfolio.totalNetPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}`} />
           </div>
           <div
             className={`text-xl font-bold font-mono mt-2 ${
-              data.portfolio.totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              data.portfolio.totalNetPnl > 0
+                ? 'text-emerald-700'
+                : data.portfolio.totalNetPnl < 0
+                ? 'text-red-600'
+                : 'text-slate-950'
             }`}
           >
             {formatInrCompact(data.portfolio.totalNetPnl, true)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
+          <div className="text-[11px] text-slate-600 mt-1">
             Win Rate: {data.portfolio.winRatePct.toFixed(1)}% · Unrealized:{' '}
-            {formatInr(data.portfolio.unrealizedPnl, true)}
+            <span className={data.portfolio.unrealizedPnl >= 0 ? 'text-emerald-700 font-semibold' : 'text-red-600 font-semibold'}>
+              {formatInr(data.portfolio.unrealizedPnl, true)}
+            </span>
           </div>
         </div>
       </div>
@@ -241,32 +235,29 @@ export const DashboardPage: React.FC = () => {
         <IndexCard engine={data.indices.SENSEX} />
       </div>
 
-      {/* Live NIFTY & SENSEX 1-Minute Candlestick Chart (TradingView lightweight-charts) */}
+      {/* Live NIFTY & SENSEX 1-Minute Candlestick Chart */}
       <LiveIndexChart />
 
       {/* Trading Session Timeline */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="ob-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-base font-bold text-white">Daily Trading Session Timeline</h2>
-            <p className="text-xs text-slate-400">Exact Asia/Kolkata execution sequence</p>
+            <h2 className="text-base font-bold text-slate-950">Daily Trading Session Timeline</h2>
+            <p className="text-xs text-slate-600">Exact Asia/Kolkata execution sequence</p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-cyan-300 font-mono bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-full">
-            <Clock className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-2 text-xs text-slate-950 font-mono font-semibold bg-[#f0f9ff] border border-sky-200 px-3 py-1 rounded-full">
+            <Clock className="w-3.5 h-3.5 text-slate-900" />
             Next: {data.nextScheduledEvent.label} ({formatCountdown(data.nextScheduledEvent.countdownSeconds)})
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           {SESSION_TIMELINE.map((step, i) => (
-            <div
-              key={step.title}
-              className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 relative"
-            >
-              <div className="text-[11px] font-mono text-cyan-400 font-semibold">
+            <div key={step.title} className="ob-subcard p-3">
+              <div className="text-[11px] font-mono text-slate-950 font-bold">
                 {i + 1}. {step.time}
               </div>
-              <div className="text-sm font-semibold text-white mt-1">{step.title}</div>
-              <div className="text-xs text-slate-400 mt-1 leading-relaxed">{step.desc}</div>
+              <div className="text-sm font-bold text-slate-950 mt-1">{step.title}</div>
+              <div className="text-xs text-slate-600 mt-1 leading-relaxed">{step.desc}</div>
             </div>
           ))}
         </div>
@@ -274,57 +265,57 @@ export const DashboardPage: React.FC = () => {
 
       {/* System Connectivity + Playbook */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-3">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Wifi className="w-4 h-4 text-cyan-400" /> System & Broker Health
+        <div className="ob-card p-5 space-y-3">
+          <h2 className="text-base font-bold text-slate-950 flex items-center gap-2">
+            <Wifi className="w-4 h-4 text-slate-900" /> System & Broker Health
           </h2>
           <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between p-2.5 rounded bg-slate-900/70 border border-slate-800">
-              <span className="text-slate-400">Broker Adapter</span>
-              <span className="font-mono text-emerald-300">{data.connections.broker.provider}</span>
+            <div className="ob-subcard flex items-center justify-between p-2.5">
+              <span className="text-slate-600">Broker</span>
+              <span className={`font-mono font-bold ${data.connections.broker.connected ? 'text-emerald-700' : 'text-red-600'}`}>
+                {data.connections.broker.provider} · {data.connections.broker.status}
+              </span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded bg-slate-900/70 border border-slate-800">
-              <span className="text-slate-400">Market Data Feed</span>
-              <span className="font-mono text-emerald-300">{data.connections.marketData.status}</span>
+            <div className="ob-subcard flex items-center justify-between p-2.5">
+              <span className="text-slate-600">Market Data Feed</span>
+              <span className={`font-mono font-bold ${data.connections.marketData.connected ? 'text-emerald-700' : 'text-red-600'}`}>
+                {data.connections.marketData.provider} · {data.connections.marketData.status}
+              </span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded bg-slate-900/70 border border-slate-800">
-              <span className="text-slate-400">Instrument Master</span>
-              <span className="font-mono text-slate-200">
+            <div className="ob-subcard flex items-center justify-between p-2.5">
+              <span className="text-slate-600">Instrument Master</span>
+              <span className="font-mono font-semibold text-slate-950">
                 {data.connections.instrumentMaster.count} contracts synced
               </span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded bg-slate-900/70 border border-slate-800">
-              <span className="text-slate-400">Exchange Calendar</span>
-              <span className="font-mono text-slate-200">
+            <div className="ob-subcard flex items-center justify-between p-2.5">
+              <span className="text-slate-600">Exchange Calendar</span>
+              <span className="font-mono font-semibold text-slate-950">
                 {data.connections.exchangeCalendar.isTradingDay
                   ? 'Trading Day'
                   : `Closed (Next: ${data.connections.exchangeCalendar.nextTradingDay})`}
               </span>
             </div>
           </div>
-          <div className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg p-3 flex items-start gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="text-[11px] text-slate-800 bg-[#f0f9ff] border border-sky-200 rounded-lg p-3 flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 text-slate-900 shrink-0 mt-0.5" />
             <span>
-              Paper Trading is active by default. Live order routing requires a configured broker API,
-              reconciliation checks, and explicit confirmation in Settings.
+              Paper Trading is active by default. Connect Zebu MYNT QuickAuth in Settings to stream live market data and enable live routing.
             </span>
           </div>
         </div>
 
-        <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-[#0d1424] p-5">
-          <h2 className="text-base font-bold text-white mb-3 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Overnight Bullet — 8 Exact Playbook Rules
+        <div className="lg:col-span-2 ob-card p-5">
+          <h2 className="text-base font-bold text-slate-950 mb-3 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Overnight Bullet — 8 Exact Playbook Rules
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {rules.map((r) => (
-              <div
-                key={r.number}
-                className="rounded-lg bg-slate-900/60 border border-slate-800/90 p-3 text-xs"
-              >
-                <div className="font-semibold text-cyan-300">
+              <div key={r.number} className="ob-subcard p-3 text-xs">
+                <div className="font-bold text-slate-950">
                   Rule {r.number}: {r.title}
                 </div>
-                <p className="text-slate-400 mt-1 leading-relaxed">{r.description}</p>
+                <p className="text-slate-600 mt-1 leading-relaxed">{r.description}</p>
               </div>
             ))}
           </div>

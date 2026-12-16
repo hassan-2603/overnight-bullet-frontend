@@ -41,9 +41,10 @@ export const SettingsPage: React.FC = () => {
   const [versions, setVersions] = useState<
     Array<{ id: string; version: number; snapshot: StrategySettingsDTO; savedAt: string }>
   >([]);
-  const [instruments, setInstruments] = useState<Awaited<ReturnType<typeof api.getSettings>>['instruments'] | null>(null);
+  const [instruments, setInstruments] = useState<
+    Awaited<ReturnType<typeof api.getSettings>>['instruments'] | null
+  >(null);
 
-  // Editable form state
   const [totalCapital, setTotalCapital] = useState(1_000_000);
   const [startingCapital, setStartingCapital] = useState(1_000_000);
   const [niftyPct, setNiftyPct] = useState(20);
@@ -59,8 +60,9 @@ export const SettingsPage: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Zebu MYNT QuickAuth state (zero secrets persisted in browser/localStorage)
-  const [zebuStatus, setZebuStatus] = useState<Awaited<ReturnType<typeof api.getZebuStatus>> | null>(null);
+  const [zebuStatus, setZebuStatus] = useState<
+    Awaited<ReturnType<typeof api.getZebuStatus>> | null
+  >(null);
   const [zClientId, setZClientId] = useState('');
   const [zPassword, setZPassword] = useState('');
   const [zVendorCode, setZVendorCode] = useState('');
@@ -93,46 +95,6 @@ export const SettingsPage: React.FC = () => {
     api.getZebuStatus().then(setZebuStatus).catch(() => {});
   }, []);
 
-  const handleZebuConnect = async () => {
-    setFeedback(null);
-    setZBusy(true);
-    try {
-      await api.connectZebu({
-        clientId: zClientId,
-        password: zPassword,
-        vendorCode: zVendorCode,
-        apiSecret: zApiSecret,
-        totpOrSecret: zTotp,
-      });
-      // Immediately clear sensitive inputs from memory
-      setZPassword('');
-      setZApiSecret('');
-      setZTotp('');
-      const st = await api.getZebuStatus();
-      setZebuStatus(st);
-      setFeedback({ type: 'ok', text: `Connected Zebu MYNT (${st.clientId}). Session encrypted in PostgreSQL until 06:00 AM IST.` });
-    } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
-    } finally {
-      setZBusy(false);
-    }
-  };
-
-  const handleZebuDisconnect = async () => {
-    setZBusy(true);
-    try {
-      await api.disconnectZebu();
-      const st = await api.getZebuStatus();
-      setZebuStatus(st);
-      setFeedback({ type: 'ok', text: 'Disconnected Zebu MYNT session and NorenWSTP WebSocket.' });
-    } catch (err) {
-      setFeedback({ type: 'err', text: (err as Error).message });
-    } finally {
-      setZBusy(false);
-    }
-  };
-
-  // Recompute live allocation & affordable lots preview whenever capital/allocation inputs change
   useEffect(() => {
     const t = setTimeout(() => {
       if (totalCapital >= 10_000 && niftyPct + sensexPct <= 100) {
@@ -152,6 +114,64 @@ export const SettingsPage: React.FC = () => {
     }, 200);
     return () => clearTimeout(t);
   }, [totalCapital, startingCapital, niftyPct, sensexPct, sizingMode, niftyEnabled, sensexEnabled]);
+
+  const handleZebuConnect = async () => {
+    setFeedback(null);
+    setZBusy(true);
+    try {
+      await api.connectZebu({
+        clientId: zClientId,
+        password: zPassword,
+        vendorCode: zVendorCode,
+        apiSecret: zApiSecret,
+        totpOrSecret: zTotp,
+      });
+      setZPassword('');
+      setZApiSecret('');
+      setZTotp('');
+      const st = await api.getZebuStatus();
+      setZebuStatus(st);
+      await loadSettings();
+      setFeedback({
+        type: 'ok',
+        text: `Connected Zebu MYNT (${st.clientId}). Session encrypted in PostgreSQL until 06:00 AM IST.`,
+      });
+    } catch (err) {
+      setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setZBusy(false);
+    }
+  };
+
+  const handleZebuDisconnect = async () => {
+    setZBusy(true);
+    try {
+      await api.disconnectZebu();
+      const st = await api.getZebuStatus();
+      setZebuStatus(st);
+      await loadSettings();
+      setFeedback({ type: 'ok', text: 'Disconnected Zebu MYNT session and NorenWSTP WebSocket.' });
+    } catch (err) {
+      setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setZBusy(false);
+    }
+  };
+
+  const handleSyncMarginToCapital = async () => {
+    try {
+      const lim = await api.getZebuLimits();
+      const avail = Math.floor(lim.availableMargin);
+      setTotalCapital(avail);
+      setStartingCapital(avail);
+      setFeedback({
+        type: 'ok',
+        text: `Loaded live Zebu available margin (${formatInr(avail)}) into Capital. Click "Save Settings Snapshot" to apply.`,
+      });
+    } catch (err) {
+      setFeedback({ type: 'err', text: (err as Error).message });
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,7 +196,7 @@ export const SettingsPage: React.FC = () => {
       });
       setFeedback({
         type: 'ok',
-        text: `Settings v${res.version} saved at ${new Date(res.settings.savedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST. Applied to next eligible strategy session.`,
+        text: `Settings v${res.version} saved at ${new Date(res.settings.savedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`,
       });
       await loadSettings();
     } catch (err) {
@@ -206,14 +226,14 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Strategy & Execution Settings</h1>
-          <p className="text-sm text-slate-400">
-            Configure capital allocation, position sizing, instrument synchronization, and execution controls
+          <h1 className="text-2xl font-bold text-slate-950">Strategy, Broker & Execution Settings</h1>
+          <p className="text-sm text-slate-600">
+            Connect Zebu MYNT QuickAuth, configure capital allocation, and manage execution controls
           </p>
         </div>
         {settings && (
-          <div className="text-xs font-mono text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
-            Active Snapshot: <span className="text-cyan-300">v{settings.version}</span> · Saved{' '}
+          <div className="text-xs font-mono text-slate-700 bg-white border border-sky-200 px-3 py-1.5 rounded-lg">
+            Active Snapshot: <strong className="text-slate-950">v{settings.version}</strong> · Saved{' '}
             {new Date(settings.savedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
           </div>
         )}
@@ -221,47 +241,165 @@ export const SettingsPage: React.FC = () => {
 
       {feedback && (
         <div
-          className={`rounded-lg px-4 py-3 text-xs border ${
+          className={`rounded-lg px-4 py-3 text-xs font-medium border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-700'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
+      {/* Zebu MYNT QuickAuth Connection Panel */}
+      <div className="ob-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-950">
+              Zebu MYNT Live Broker Connection (QuickAuth + NorenWSTP)
+            </h2>
+            <p className="text-xs text-slate-600">
+              Credentials & sessions are Fernet-encrypted in PostgreSQL (auto-expires 06:00 AM IST). Zero secrets stored in browser.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-mono font-semibold">
+            <span
+              className={`px-2.5 py-1 rounded-full border ${
+                zebuStatus?.connected
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-red-50 text-red-700 border-red-200'
+              }`}
+            >
+              REST: {zebuStatus?.connected ? `Connected (${zebuStatus.clientId})` : 'Disconnected'}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-full border ${
+                zebuStatus?.wsConnected
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-red-50 text-red-700 border-red-200'
+              }`}
+            >
+              NorenWSTP: {zebuStatus?.wsConnected ? 'Live' : 'Offline'}
+            </span>
+          </div>
+        </div>
+
+        {zebuStatus?.connected ? (
+          <div className="ob-subcard flex flex-wrap items-center justify-between gap-4 p-4 text-xs">
+            <div className="space-y-1 font-mono">
+              <div className="text-slate-950">
+                Available Margin:{' '}
+                <strong className="text-emerald-700">
+                  {zebuStatus.availableMargin != null
+                    ? formatInr(zebuStatus.availableMargin)
+                    : 'Click Sync Margin'}
+                </strong>
+              </div>
+              <div className="text-slate-600">
+                Auto-Expires:{' '}
+                {zebuStatus.expiresAtUtc
+                  ? `${new Date(zebuStatus.expiresAtUtc).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST`
+                  : '06:00 AM IST'}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSyncMarginToCapital}
+                className="ob-btn-secondary"
+              >
+                Sync Live Margin to Capital
+              </button>
+              <button
+                type="button"
+                onClick={handleZebuDisconnect}
+                disabled={zBusy}
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+              >
+                Disconnect Zebu MYNT
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+            <input
+              type="text"
+              placeholder="Client ID (uid)"
+              value={zClientId}
+              onChange={(e) => setZClientId(e.target.value)}
+              className="ob-input font-mono"
+            />
+            <input
+              type="password"
+              placeholder="Password"
+              value={zPassword}
+              onChange={(e) => setZPassword(e.target.value)}
+              className="ob-input"
+            />
+            <input
+              type="text"
+              placeholder="Vendor Code (vc)"
+              value={zVendorCode}
+              onChange={(e) => setZVendorCode(e.target.value)}
+              className="ob-input font-mono"
+            />
+            <input
+              type="password"
+              placeholder="API Secret"
+              value={zApiSecret}
+              onChange={(e) => setZApiSecret(e.target.value)}
+              className="ob-input"
+            />
+            <input
+              type="password"
+              placeholder="6-digit OTP or Base32 TOTP"
+              value={zTotp}
+              onChange={(e) => setZTotp(e.target.value)}
+              className="ob-input font-mono"
+            />
+            <button
+              type="button"
+              onClick={handleZebuConnect}
+              disabled={zBusy || !zClientId || !zPassword || !zVendorCode || !zApiSecret || !zTotp}
+              className="ob-btn-primary"
+            >
+              {zBusy ? 'Connecting...' : 'Connect QuickAuth'}
+            </button>
+          </div>
+        )}
+      </div>
+
       <form onSubmit={handleSave} className="space-y-6">
         {/* 1. Capital Configuration + Live Preview */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-          <div className="xl:col-span-2 rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4">
-            <h2 className="text-base font-bold text-white">1. Capital & Position Sizing Configuration</h2>
+          <div className="xl:col-span-2 ob-card p-5 space-y-4">
+            <h2 className="text-base font-bold text-slate-950">1. Capital & Position Sizing Configuration</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <label className="space-y-1.5">
-                <span className="text-slate-300 font-medium">Total Account Capital (₹)</span>
+                <span className="text-slate-700 font-semibold">Total Account Capital (₹)</span>
                 <input
                   type="number"
                   min={10000}
                   step={10000}
                   value={totalCapital}
                   onChange={(e) => setTotalCapital(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white font-mono text-sm"
+                  className="ob-input font-mono text-sm font-semibold"
                 />
               </label>
               <label className="space-y-1.5">
-                <span className="text-slate-300 font-medium">Starting Capital (for Fixed Premium Mode)</span>
+                <span className="text-slate-700 font-semibold">Starting Capital (Fixed Premium Mode)</span>
                 <input
                   type="number"
                   min={10000}
                   step={10000}
                   value={startingCapital}
                   onChange={(e) => setStartingCapital(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white font-mono text-sm"
+                  className="ob-input font-mono text-sm font-semibold"
                 />
               </label>
 
               <label className="space-y-1.5">
-                <span className="text-slate-300 font-medium">NIFTY Allocation (%) — Default 20%</span>
+                <span className="text-slate-700 font-semibold">NIFTY Allocation (%) — Default 20%</span>
                 <input
                   type="number"
                   min={0}
@@ -269,11 +407,11 @@ export const SettingsPage: React.FC = () => {
                   step={1}
                   value={niftyPct}
                   onChange={(e) => setNiftyPct(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white font-mono text-sm"
+                  className="ob-input font-mono text-sm font-semibold"
                 />
               </label>
               <label className="space-y-1.5">
-                <span className="text-slate-300 font-medium">SENSEX Allocation (%) — Default 20%</span>
+                <span className="text-slate-700 font-semibold">SENSEX Allocation (%) — Default 20%</span>
                 <input
                   type="number"
                   min={0}
@@ -281,16 +419,16 @@ export const SettingsPage: React.FC = () => {
                   step={1}
                   value={sensexPct}
                   onChange={(e) => setSensexPct(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white font-mono text-sm"
+                  className="ob-input font-mono text-sm font-semibold"
                 />
               </label>
 
               <label className="space-y-1.5">
-                <span className="text-slate-300 font-medium">Position Sizing Mode</span>
+                <span className="text-slate-700 font-semibold">Position Sizing Mode</span>
                 <select
                   value={sizingMode}
                   onChange={(e) => setSizingMode(e.target.value as SizingMode)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm"
+                  className="ob-input text-sm"
                 >
                   <option value="COMPOUNDING">COMPOUNDING (% of current available capital)</option>
                   <option value="FIXED_PREMIUM">FIXED PREMIUM (% of starting capital)</option>
@@ -298,21 +436,19 @@ export const SettingsPage: React.FC = () => {
               </label>
 
               <div className="flex items-end gap-4 pb-1">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                <label className="flex items-center gap-2 cursor-pointer text-slate-900 font-medium">
                   <input
                     type="checkbox"
                     checked={niftyEnabled}
                     onChange={(e) => setNiftyEnabled(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-900"
                   />
                   Enable NIFTY
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                <label className="flex items-center gap-2 cursor-pointer text-slate-900 font-medium">
                   <input
                     type="checkbox"
                     checked={sensexEnabled}
                     onChange={(e) => setSensexEnabled(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-900"
                   />
                   Enable SENSEX
                 </label>
@@ -320,96 +456,96 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-3 gap-3 pt-2 text-xs">
-              <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
-                <div className="text-slate-400">Combined Allocation</div>
-                <div className={`font-mono text-base font-bold mt-1 ${combinedPct > 100 ? 'text-rose-400' : 'text-cyan-300'}`}>
+              <div className="ob-subcard p-3">
+                <div className="text-slate-600">Combined Allocation</div>
+                <div className={`font-mono text-base font-bold mt-1 ${combinedPct > 100 ? 'text-red-600' : 'text-slate-950'}`}>
                   {combinedPct}% ({formatInr(preview?.combinedAllocationAmount)})
                 </div>
               </div>
-              <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
-                <div className="text-slate-400">Unused Capital Reserve</div>
-                <div className="font-mono text-base font-bold text-slate-200 mt-1">
+              <div className="ob-subcard p-3">
+                <div className="text-slate-600">Unused Capital Reserve</div>
+                <div className="font-mono text-base font-bold text-emerald-700 mt-1">
                   {unusedPct}% ({formatInr(preview?.unusedCapitalAmount)})
                 </div>
               </div>
-              <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
-                <div className="text-slate-400">Cross-Index Transfer</div>
-                <div className="font-mono text-base font-bold text-amber-300 mt-1">Disabled</div>
+              <div className="ob-subcard p-3">
+                <div className="text-slate-600">Cross-Index Transfer</div>
+                <div className="font-mono text-base font-bold text-slate-950 mt-1">Disabled</div>
               </div>
             </div>
           </div>
 
-          {/* Live Affordable Lots Preview */}
-          <div className="rounded-xl border border-cyan-500/30 bg-[#0d1424] p-5 space-y-4">
-            <h3 className="text-sm font-bold text-cyan-300">Live Pre-Save Allocation Preview</h3>
+          {/* Live Pre-Save Allocation Preview */}
+          <div className="ob-card p-5 space-y-4">
+            <h3 className="text-sm font-bold text-slate-950">Pre-Save Allocation Preview</h3>
             {preview ? (
               <div className="space-y-3 text-xs">
                 {(['nifty', 'sensex'] as const).map((k) => {
                   const row = preview[k];
                   return (
-                    <div key={k} className="rounded-lg bg-slate-900/80 border border-slate-800 p-3 space-y-1.5">
-                      <div className="flex items-center justify-between font-bold text-white">
+                    <div key={k} className="ob-subcard p-3 space-y-1.5">
+                      <div className="flex items-center justify-between font-bold text-slate-950">
                         <span>{k.toUpperCase()}</span>
-                        <span className="font-mono text-cyan-300">{row.affordableLots} lots</span>
+                        <span className="font-mono text-emerald-700">{row.affordableLots} lots</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-slate-600">
                         <span>Allocation:</span>
-                        <span className="font-mono text-slate-200">{formatInr(row.allocationAmount)}</span>
+                        <span className="font-mono font-semibold text-slate-950">{formatInr(row.allocationAmount)}</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-slate-600">
                         <span>Ref Premium × Lot ({row.lotSize}):</span>
-                        <span className="font-mono text-slate-200">
+                        <span className="font-mono font-semibold text-slate-950">
                           ₹{row.samplePremium.toFixed(2)} = {formatInr(row.costPerLot)}/lot
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-slate-600">
                         <span>Total Qty / Est. Invested:</span>
-                        <span className="font-mono text-slate-200">
+                        <span className="font-mono font-semibold text-slate-950">
                           {row.totalQuantity} / {formatInr(row.estimatedInvested)}
                         </span>
                       </div>
                       {row.skipReason && (
-                        <div className="text-amber-300 text-[11px] pt-1">{row.skipReason}</div>
+                        <div className="text-red-600 text-[11px] font-medium pt-1">{row.skipReason}</div>
                       )}
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="text-xs text-slate-400">Calculating preview...</div>
+              <div className="text-xs text-slate-600">Calculating preview...</div>
             )}
           </div>
         </div>
 
-        {/* 2. Strategy Rules (Locked) & 3. Instruments */}
+        {/* 2. Strategy Rules & 3. Instruments */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
+          <div className="ob-card p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-white">2. Strategy Configuration</h2>
-              <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+              <h2 className="text-base font-bold text-slate-950">2. Strategy Configuration</h2>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-800 bg-[#f0f9ff] border border-sky-200 px-2.5 py-0.5 rounded-full">
                 <Lock className="w-3 h-3" /> Protected Rules
               </span>
             </div>
             <table className="w-full text-xs">
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-sky-100">
                 {STRATEGY_PARAMS_TABLE.map(([param, val]) => (
                   <tr key={param}>
-                    <td className="py-2 text-slate-400">{param}</td>
-                    <td className="py-2 text-right font-mono text-slate-100">{val}</td>
+                    <td className="py-2 text-slate-600">{param}</td>
+                    <td className="py-2 text-right font-mono font-semibold text-slate-950">{val}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4">
+          <div className="ob-card p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white">3. Instrument Configuration</h2>
+              <h2 className="text-base font-bold text-slate-950">3. Instrument Configuration</h2>
               <button
                 type="button"
                 onClick={handleSyncInstruments}
                 disabled={syncing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700"
+                className="ob-btn-secondary"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} /> Sync Master
               </button>
@@ -419,31 +555,31 @@ export const SettingsPage: React.FC = () => {
                 {(['NIFTY', 'SENSEX'] as const).map((ix) => {
                   const info = instruments[ix];
                   return (
-                    <div key={ix} className="rounded-lg bg-slate-900/70 border border-slate-800 p-3 space-y-1.5">
+                    <div key={ix} className="ob-subcard p-3 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-white">
+                        <span className="font-bold text-slate-950">
                           {ix} ({info.exchange})
                         </span>
-                        <span className="font-mono text-cyan-300">Official Lot: {info.lotSize}</span>
+                        <span className="font-mono font-bold text-slate-950">Official Lot: {info.lotSize}</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-slate-600">
                         <span>Next Eligible Weekly Expiry:</span>
-                        <span className="font-mono text-slate-100">{info.selectedExpiry || '—'}</span>
+                        <span className="font-mono font-semibold text-slate-950">{info.selectedExpiry || '—'}</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-slate-600">
                         <span>Upcoming Expiries:</span>
-                        <span className="font-mono text-slate-300">
+                        <span className="font-mono text-slate-800">
                           {info.availableExpiries.slice(0, 3).join(', ')}
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-slate-600">
                         <span>Active Contract:</span>
-                        <span className="font-mono text-slate-200">{info.contractSymbol || 'Pending 15:20 signal'}</span>
+                        <span className="font-mono text-slate-950">{info.contractSymbol || 'Pending 15:20 signal'}</span>
                       </div>
                     </div>
                   );
                 })}
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600">
                   Master Sync: {instruments.synced ? 'Synced' : 'Not Synced'} · {instruments.totalContracts} active contracts
                 </div>
               </div>
@@ -451,18 +587,18 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. Execution Configuration & 5. Charges Configuration */}
+        {/* 4. Execution & 5. Charges */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4">
-            <h2 className="text-base font-bold text-white">4. Execution & Mode Configuration</h2>
+          <div className="ob-card p-5 space-y-4">
+            <h2 className="text-base font-bold text-slate-950">4. Execution & Mode Configuration</h2>
             <div className="flex items-center gap-3 text-xs">
               <button
                 type="button"
                 onClick={() => setTradingMode('PAPER')}
-                className={`flex-1 py-2.5 rounded-lg font-semibold border ${
+                className={`flex-1 py-2.5 rounded-lg font-bold border transition-all ${
                   tradingMode === 'PAPER'
-                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                    ? 'bg-slate-950 border-slate-950 text-white'
+                    : 'bg-white border-sky-200 text-slate-700 hover:bg-[#f0f9ff]'
                 }`}
               >
                 PAPER TRADING (Default)
@@ -470,10 +606,10 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTradingMode('LIVE')}
-                className={`flex-1 py-2.5 rounded-lg font-semibold border ${
+                className={`flex-1 py-2.5 rounded-lg font-bold border transition-all ${
                   tradingMode === 'LIVE'
-                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'bg-white border-sky-200 text-slate-700 hover:bg-[#f0f9ff]'
                 }`}
               >
                 LIVE TRADING
@@ -481,7 +617,7 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             {tradingMode === 'LIVE' && (
-              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={liveConfirmed}
@@ -489,213 +625,102 @@ export const SettingsPage: React.FC = () => {
                   className="mt-0.5"
                 />
                 <span>
-                  I explicitly confirm enabling Live Trading with real capital and acknowledge all
-                  broker/reconciliation checks must pass.
+                  I explicitly confirm enabling Live Trading with real capital and acknowledge all broker/reconciliation checks must pass.
                 </span>
               </label>
             )}
 
             {liveEligibility && (
               <div className="space-y-1.5 text-xs">
-                <div className="text-slate-400 font-medium">Live Trading Safety Gate:</div>
+                <div className="text-slate-700 font-semibold">Live Trading Safety Gate:</div>
                 {liveEligibility.checks.map((c) => (
                   <div key={c.key} className="flex items-center justify-between py-1">
-                    <span className="inline-flex items-center gap-1.5 text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 text-slate-900">
                       {c.passed ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                       ) : (
-                        <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                        <XCircle className="w-3.5 h-3.5 text-red-600" />
                       )}
                       {c.label}
                     </span>
-                    <span className="text-[11px] text-slate-400">{c.message}</span>
+                    <span className="text-[11px] text-slate-600">{c.message}</span>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4">
-            <h2 className="text-base font-bold text-white">5. Brokerage & Statutory Charges</h2>
+          <div className="ob-card p-5 space-y-4">
+            <h2 className="text-base font-bold text-slate-950">5. Brokerage & Statutory Charges</h2>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-slate-400">Brokerage / Lot / Order (₹)</span>
+                <span className="text-slate-600 font-medium">Brokerage / Lot / Order (₹)</span>
                 <input
                   type="number"
                   value={brokerage}
                   onChange={(e) => setBrokerage(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+                  className="ob-input font-mono font-semibold"
                 />
               </label>
               <div className="space-y-1">
-                <span className="text-slate-400">Timezone</span>
-                <div className="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-200">
+                <span className="text-slate-600 font-medium">Timezone</span>
+                <div className="ob-subcard px-3 py-2 font-mono font-semibold text-slate-950">
                   Asia/Kolkata (IST)
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 pt-1">
-              <div>STT (Sell): <span className="font-mono text-slate-200">0.10%</span></div>
-              <div>NSE Exchange: <span className="font-mono text-slate-200">0.03503%</span></div>
-              <div>BSE Exchange: <span className="font-mono text-slate-200">0.03250%</span></div>
-              <div>SEBI Turnover: <span className="font-mono text-slate-200">0.0001%</span></div>
-              <div>Stamp Duty (Buy): <span className="font-mono text-slate-200">0.003%</span></div>
-              <div>GST: <span className="font-mono text-slate-200">18% on Brok+Exch+SEBI</span></div>
+            <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 pt-1">
+              <div>STT (Sell): <span className="font-mono font-semibold text-slate-950">0.10%</span></div>
+              <div>NSE Exchange: <span className="font-mono font-semibold text-slate-950">0.03503%</span></div>
+              <div>BSE Exchange: <span className="font-mono font-semibold text-slate-950">0.03250%</span></div>
+              <div>SEBI Turnover: <span className="font-mono font-semibold text-slate-950">0.0001%</span></div>
+              <div>Stamp Duty (Buy): <span className="font-mono font-semibold text-slate-950">0.003%</span></div>
+              <div>GST: <span className="font-mono font-semibold text-slate-950">18% on Brok+Exch+SEBI</span></div>
             </div>
-            <div className="text-[11px] text-slate-400 flex items-start gap-2 pt-2">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-              Entry and exit charges are computed separately. Historical report analytics exclude slippage.
+            <div className="text-[11px] text-slate-600 flex items-start gap-2 pt-2">
+              <ShieldAlert className="w-4 h-4 text-slate-900 shrink-0" />
+              Entry and exit charges are computed separately.
             </div>
           </div>
         </div>
 
-        {/* Save Button */}
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20"
-          >
+          <button type="submit" disabled={saving} className="ob-btn-primary px-6 py-2.5 text-sm">
             <Save className="w-4 h-4" /> {saving ? 'Validating & Saving...' : 'Save Settings Snapshot'}
           </button>
         </div>
       </form>
 
-      {/* Zebu MYNT (QuickAuth + NorenWSTP) Broker Connection */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-white">Zebu MYNT Live Broker Connection (QuickAuth + NorenWSTP)</h2>
-            <p className="text-xs text-slate-400">
-              Credentials & session tokens are Fernet-encrypted in PostgreSQL (expires 06:00 AM IST). Zero secrets stored in browser.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-mono">
-            <span
-              className={`px-2.5 py-1 rounded-full border ${
-                zebuStatus?.connected
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  : 'bg-slate-800 text-slate-400 border-slate-700'
-              }`}
-            >
-              REST: {zebuStatus?.connected ? `Connected (${zebuStatus.clientId})` : 'Disconnected'}
-            </span>
-            <span
-              className={`px-2.5 py-1 rounded-full border ${
-                zebuStatus?.wsConnected
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
-                  : 'bg-slate-800 text-slate-400 border-slate-700'
-              }`}
-            >
-              NorenWSTP: {zebuStatus?.wsConnected ? 'Live' : 'Offline'}
-            </span>
-          </div>
-        </div>
-
-        {zebuStatus?.connected ? (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-slate-900/70 border border-slate-800 p-4 text-xs">
-            <div className="space-y-1 font-mono">
-              <div>
-                Available Margin:{' '}
-                <strong className="text-emerald-400">
-                  {zebuStatus.availableMargin != null ? formatInr(zebuStatus.availableMargin) : 'Loading...'}
-                </strong>
-              </div>
-              <div className="text-slate-400">
-                Auto-Expires:{' '}
-                {zebuStatus.expiresAtUtc
-                  ? `${new Date(zebuStatus.expiresAtUtc).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST`
-                  : '06:00 AM IST'}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleZebuDisconnect}
-              disabled={zBusy}
-              className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold"
-            >
-              Disconnect Zebu MYNT
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
-            <input
-              type="text"
-              placeholder="Client ID (uid)"
-              value={zClientId}
-              onChange={(e) => setZClientId(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={zPassword}
-              onChange={(e) => setZPassword(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
-            />
-            <input
-              type="text"
-              placeholder="Vendor Code (vc)"
-              value={zVendorCode}
-              onChange={(e) => setZVendorCode(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
-            />
-            <input
-              type="password"
-              placeholder="API Secret"
-              value={zApiSecret}
-              onChange={(e) => setZApiSecret(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
-            />
-            <input
-              type="password"
-              placeholder="6-digit OTP or Base32 TOTP"
-              value={zTotp}
-              onChange={(e) => setZTotp(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
-            />
-            <button
-              type="button"
-              onClick={handleZebuConnect}
-              disabled={zBusy || !zClientId || !zPassword || !zVendorCode || !zApiSecret || !zTotp}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold"
-            >
-              {zBusy ? 'Connecting...' : 'Connect QuickAuth'}
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Versioned Snapshots History */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-          <History className="w-4 h-4 text-cyan-400" /> Saved Settings Version History
+      <div className="ob-card p-5">
+        <h3 className="text-sm font-bold text-slate-950 mb-3 flex items-center gap-2">
+          <History className="w-4 h-4 text-slate-900" /> Saved Settings Version History
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="text-slate-400 border-b border-slate-800">
+            <thead className="text-slate-700 border-b border-sky-200 bg-[#f0f9ff]">
               <tr>
-                <th className="py-2 pr-4">Version</th>
-                <th className="py-2 pr-4">Saved Timestamp (IST)</th>
-                <th className="py-2 pr-4 text-right">Capital</th>
-                <th className="py-2 pr-4 text-right">NIFTY %</th>
-                <th className="py-2 pr-4 text-right">SENSEX %</th>
-                <th className="py-2 pr-4">Sizing</th>
-                <th className="py-2">Mode</th>
+                <th className="py-2 px-3">Version</th>
+                <th className="py-2 px-3">Saved Timestamp (IST)</th>
+                <th className="py-2 px-3 text-right">Capital</th>
+                <th className="py-2 px-3 text-right">NIFTY %</th>
+                <th className="py-2 px-3 text-right">SENSEX %</th>
+                <th className="py-2 px-3">Sizing</th>
+                <th className="py-2 px-3">Mode</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-mono">
+            <tbody className="divide-y divide-sky-100 font-mono text-slate-950">
               {versions.map((v) => (
-                <tr key={v.id}>
-                  <td className="py-2 pr-4 text-cyan-300">v{v.version}</td>
-                  <td className="py-2 pr-4 text-slate-300">
+                <tr key={v.id} className="hover:bg-[#f0f9ff]/50">
+                  <td className="py-2 px-3 font-bold">v{v.version}</td>
+                  <td className="py-2 px-3 text-slate-700">
                     {new Date(v.savedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                   </td>
-                  <td className="py-2 pr-4 text-right">{formatInr(v.snapshot.totalCapital)}</td>
-                  <td className="py-2 pr-4 text-right">{v.snapshot.niftyAllocationPct}%</td>
-                  <td className="py-2 pr-4 text-right">{v.snapshot.sensexAllocationPct}%</td>
-                  <td className="py-2 pr-4">{v.snapshot.sizingMode}</td>
-                  <td className="py-2">{v.snapshot.tradingMode}</td>
+                  <td className="py-2 px-3 text-right font-semibold">{formatInr(v.snapshot.totalCapital)}</td>
+                  <td className="py-2 px-3 text-right">{v.snapshot.niftyAllocationPct}%</td>
+                  <td className="py-2 px-3 text-right">{v.snapshot.sensexAllocationPct}%</td>
+                  <td className="py-2 px-3">{v.snapshot.sizingMode}</td>
+                  <td className="py-2 px-3 font-semibold">{v.snapshot.tradingMode}</td>
                 </tr>
               ))}
             </tbody>

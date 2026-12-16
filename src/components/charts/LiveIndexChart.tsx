@@ -10,8 +10,8 @@ export const LiveIndexChart: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState<IndexSymbol>('NIFTY');
   const [ltp, setLtp] = useState<number | null>(null);
   const [open0915, setOpen0915] = useState<number | null>(null);
-  const [sessionDate, setSessionDate] = useState<string>('');
   const [isLiveFeed, setIsLiveFeed] = useState(false);
+  const [hasCandles, setHasCandles] = useState(false);
 
   const chartHostRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -22,8 +22,8 @@ export const LiveIndexChart: React.FC = () => {
       const res = await api.getLiveCandles(idx);
       setLtp(res.ltp);
       setOpen0915(res.official0915Open);
-      setSessionDate(res.sessionDate);
       setIsLiveFeed(res.isLiveFeed);
+      setHasCandles(res.candles.length > 0);
 
       if (seriesRef.current) {
         seriesRef.current.setData(
@@ -35,7 +35,9 @@ export const LiveIndexChart: React.FC = () => {
             close: c.close,
           }))
         );
-        chartRef.current?.timeScale().fitContent();
+        if (res.candles.length > 0) {
+          chartRef.current?.timeScale().fitContent();
+        }
       }
     } catch {
       // Ignore transient errors
@@ -48,17 +50,17 @@ export const LiveIndexChart: React.FC = () => {
 
     const chart = createChart(host, {
       layout: {
-        background: { color: '#0b1220' },
-        textColor: '#94a3b8',
+        background: { color: '#ffffff' },
+        textColor: '#0f172a',
       },
       grid: {
-        vertLines: { color: '#1e293b' },
-        horzLines: { color: '#1e293b' },
+        vertLines: { color: '#e2e8f0' },
+        horzLines: { color: '#e2e8f0' },
       },
       crosshair: { mode: 1 },
-      rightPriceScale: { borderColor: '#1e293b' },
+      rightPriceScale: { borderColor: '#bae6fd' },
       timeScale: {
-        borderColor: '#1e293b',
+        borderColor: '#bae6fd',
         timeVisible: true,
         secondsVisible: false,
       },
@@ -66,11 +68,11 @@ export const LiveIndexChart: React.FC = () => {
     });
 
     const series = chart.addSeries(CandlestickSeries, {
-      upColor: '#10b981',
-      downColor: '#f43f5e',
+      upColor: '#16a34a',
+      downColor: '#dc2626',
       borderVisible: false,
-      wickUpColor: '#10b981',
-      wickDownColor: '#f43f5e',
+      wickUpColor: '#16a34a',
+      wickDownColor: '#dc2626',
     });
 
     chartRef.current = chart;
@@ -120,6 +122,7 @@ export const LiveIndexChart: React.FC = () => {
         });
         setLtp(Number(p.close));
         setIsLiveFeed(true);
+        setHasCandles(true);
       }
     },
     () => {
@@ -131,19 +134,19 @@ export const LiveIndexChart: React.FC = () => {
   const signalPreview = delta != null ? (delta > 0 ? 'CE' : 'PE') : null;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 space-y-3">
+    <div className="ob-card p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-xs">
+          <div className="flex rounded-lg border border-sky-200 bg-[#f0f9ff] p-0.5 text-xs">
             {(['NIFTY', 'SENSEX'] as IndexSymbol[]).map((ix) => (
               <button
                 key={ix}
                 type="button"
                 onClick={() => setSelectedIndex(ix)}
-                className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+                className={`px-3 py-1 rounded-md font-semibold transition-all ${
                   selectedIndex === ix
-                    ? 'bg-cyan-600 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-slate-950 text-white shadow-sm'
+                    : 'text-slate-800 hover:bg-white'
                 }`}
               >
                 {ix === 'NIFTY' ? 'NIFTY 50 (NSE|26000)' : 'SENSEX (BSE|1)'}
@@ -152,36 +155,47 @@ export const LiveIndexChart: React.FC = () => {
           </div>
 
           <span
-            className={`inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full border ${
+            className={`inline-flex items-center gap-1 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
               isLiveFeed
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                : 'bg-slate-800 text-slate-400 border-slate-700'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-red-50 text-red-700 border-red-200'
             }`}
           >
             <Radio className="w-3 h-3" />
-            {isLiveFeed ? 'LIVE NorenWSTP' : `Last Session (${sessionDate || '—'})`}
+            {isLiveFeed ? 'LIVE NorenWSTP' : 'Feed Offline'}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
           <div>
-            <span className="text-slate-400">LTP: </span>
-            <span className="text-white font-bold text-sm">{formatNum(ltp)}</span>
+            <span className="text-slate-600">LTP: </span>
+            <span className="text-slate-950 font-bold text-sm">
+              {ltp != null ? formatNum(ltp) : '—'}
+            </span>
           </div>
           <div>
-            <span className="text-slate-400">09:15 Open: </span>
-            <span className="text-amber-300 font-semibold">{formatNum(open0915)}</span>
+            <span className="text-slate-600">09:15 Open: </span>
+            <span className="text-slate-950 font-semibold">
+              {open0915 != null ? formatNum(open0915) : '—'}
+            </span>
           </div>
           {delta != null && signalPreview && (
-            <div className={delta > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+            <div className={`font-bold ${delta > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
               {delta > 0 ? '+' : ''}
-              {delta.toFixed(2)} → <strong>{signalPreview}</strong>
+              {delta.toFixed(2)} → {signalPreview}
             </div>
           )}
         </div>
       </div>
 
-      <div ref={chartHostRef} className="w-full rounded-lg overflow-hidden border border-slate-800/80" />
+      <div className="relative w-full rounded-lg overflow-hidden border border-sky-200 bg-white">
+        <div ref={chartHostRef} className="w-full" />
+        {!hasCandles && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/90 text-xs text-slate-700 text-center px-4">
+            Connect Zebu MYNT QuickAuth in Settings during market hours (09:15–15:30 IST) to stream live 1-minute {selectedIndex} candlesticks.
+          </div>
+        )}
+      </div>
     </div>
   );
 };
