@@ -32,6 +32,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getDashboard: () => request<DashboardSummaryDTO>('/dashboard/summary'),
 
+  getTradeCalendar: (month?: string) =>
+    request<{
+      month: string;
+      totalRealTrades: number;
+      days: Array<{
+        date: string;
+        tradesCount: number;
+        wins: number;
+        losses: number;
+        netPnl: number;
+        grossPnl: number;
+        totalCharges: number;
+        trades: TradeLedgerRow[];
+      }>;
+    }>(`/dashboard/trade-calendar${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+
   getPlaybook: () =>
     request<{
       name: string;
