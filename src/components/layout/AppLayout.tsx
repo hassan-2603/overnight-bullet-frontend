@@ -15,7 +15,7 @@ import { ModeBadge } from '../common/Badge';
 import { useWebSocket } from '../../hooks/useWebSocket';
 import { api } from '../../services/api';
 import { TradingMode } from '../../shared/types';
-import { formatCountdown } from '../../utils/format';
+import { formatCountdown, formatInr } from '../../utils/format';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -29,20 +29,29 @@ const NAV_ITEMS = [
 export const AppLayout: React.FC = () => {
   const ws = useWebSocket();
   const [mode, setMode] = useState<TradingMode>('PAPER');
+  const [liveUnrealizedPnl, setLiveUnrealizedPnl] = useState<number | null>(null);
+  const [openCount, setOpenCount] = useState<number>(0);
   const [nextEvent, setNextEvent] = useState<{ label: string; countdownSeconds: number } | null>(
     null
   );
   const [istClock, setIstClock] = useState<string>('');
 
   useEffect(() => {
-    api
-      .getDashboard()
-      .then((d) => {
-        setMode(d.tradingMode);
-        setNextEvent(d.nextScheduledEvent);
-      })
-      .catch(() => {});
-  }, [ws.lastEventType]);
+    const syncHeader = () => {
+      api
+        .getDashboard()
+        .then((d) => {
+          setMode(d.tradingMode);
+          setNextEvent(d.nextScheduledEvent);
+          setOpenCount(d.portfolio.openPositionsCount);
+          setLiveUnrealizedPnl(d.portfolio.unrealizedPnl);
+        })
+        .catch(() => {});
+    };
+    syncHeader();
+    const id = setInterval(syncHeader, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const tick = () => {
@@ -144,6 +153,17 @@ export const AppLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3 text-xs">
+            {openCount > 0 && liveUnrealizedPnl != null && (
+              <div
+                className={`font-mono font-extrabold px-3 py-1 rounded-lg border whitespace-nowrap ${
+                  liveUnrealizedPnl >= 0
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-red-50 text-red-600 border-red-200'
+                }`}
+              >
+                Live MTM ({openCount}): {formatInr(liveUnrealizedPnl, true)}
+              </div>
+            )}
             <div className="font-mono font-semibold text-slate-950 bg-[#f0f9ff] px-3 py-1 rounded-lg border border-sky-200 whitespace-nowrap">
               {istClock || 'Asia/Kolkata'}
             </div>

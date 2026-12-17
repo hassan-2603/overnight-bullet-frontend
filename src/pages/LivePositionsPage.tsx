@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { IndexSymbol, LivePositionDTO } from '../shared/types';
 import { formatInr, formatPct } from '../utils/format';
 import { OptionBadge, StateBadge } from '../components/common/Badge';
+import { useWebSocket } from '../hooks/useWebSocket';
 
 function todayIstIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
@@ -29,21 +30,49 @@ export const LivePositionsPage: React.FC = () => {
   const [exitTime, setExitTime] = useState('09:16');
   const [isOpening0915, setIsOpening0915] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.getPositions();
       setPositions(res.openPositions);
       setOrders(res.recentOrders);
       setSlEvents(res.stopLossEvents);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    load();
+    void load(false);
+    const id = setInterval(() => {
+      void load(true);
+    }, 1000);
+    return () => clearInterval(id);
   }, []);
+
+  useWebSocket((type, payload) => {
+    const p = payload as Record<string, unknown> | undefined;
+    if (!p || type !== 'position:ltp') return;
+    const posId = String(p.positionId || '');
+    const ltp = Number(p.currentLtp);
+    const uPnl = Number(p.unrealizedPnl);
+    if (!posId || !Number.isFinite(ltp) || !Number.isFinite(uPnl)) return;
+    setPositions((prev) =>
+      prev.map((pos) =>
+        pos.id === posId
+          ? {
+              ...pos,
+              currentPremium: ltp,
+              unrealizedPnl: uPnl,
+              unrealizedPnlPct:
+                pos.entryPremium > 0
+                  ? Number((((ltp - pos.entryPremium) / pos.entryPremium) * 100).toFixed(2))
+                  : 0,
+            }
+          : pos
+      )
+    );
+  });
 
   const handlePaperEntry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +142,7 @@ export const LivePositionsPage: React.FC = () => {
           <button onClick={handleReconcile} className="ob-btn-secondary">
             <ShieldCheck className="w-4 h-4 text-emerald-700" /> Reconcile Broker
           </button>
-          <button onClick={load} className="ob-btn-secondary">
+          <button onClick={() => void load(false)} className="ob-btn-secondary">
             <RefreshCw className="w-4 h-4" /> Refresh
           </button>
         </div>

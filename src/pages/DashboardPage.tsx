@@ -16,6 +16,7 @@ import { formatCountdown, formatInr, formatInrCompact, formatPct } from '../util
 import { OptionBadge, StateBadge } from '../components/common/Badge';
 import { LiveIndexChart } from '../components/charts/LiveIndexChart';
 import { TradeCalendar } from '../components/dashboard/TradeCalendar';
+import { useWebSocket } from '../hooks/useWebSocket';
 
 const SESSION_TIMELINE = [
   { time: '09:15 IST', title: 'Reference Open', desc: 'Capture official 09:15 index open for NIFTY & SENSEX' },
@@ -100,9 +101,12 @@ const IndexCard: React.FC<{ engine: IndexEngineStatus; zebuConnected: boolean }>
               {formatInr(pos.unrealizedPnl, true)} ({formatPct(pos.unrealizedPnlPct)})
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-slate-700">
+          <div className="grid grid-cols-4 gap-2 text-slate-700">
             <div>
               Entry: <span className="font-mono font-bold text-slate-950">₹{pos.entryPremium.toFixed(2)}</span>
+            </div>
+            <div>
+              LTP: <span className="font-mono font-bold text-slate-950">₹{pos.currentPremium.toFixed(2)}</span>
             </div>
             <div>
               SL (−30%):{' '}
@@ -150,7 +154,61 @@ export const DashboardPage: React.FC = () => {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
+
+    // Refresh real-time dashboard LTP & MTM P&L every 1 second
+    const timer = setInterval(() => {
+      api
+        .getDashboard()
+        .then((dash) => setData(dash))
+        .catch(() => {});
+    }, 1000);
+    return () => clearInterval(timer);
   }, []);
+
+  // Also apply instant WebSocket tick/position:ltp pushes sub-second
+  useWebSocket((type, payload) => {
+    const p = payload as Record<string, unknown> | undefined;
+    if (!p) return;
+    if (type === 'position:ltp') {
+      const posId = String(p.positionId || '');
+      const ltp = Number(p.currentLtp);
+      const uPnl = Number(p.unrealizedPnl);
+      if (!posId || !Number.isFinite(ltp) || !Number.isFinite(uPnl)) return;
+      setData((prev) => {
+        if (!prev) return prev;
+        const updateIdx = (eng: IndexEngineStatus): IndexEngineStatus => {
+          if (!eng.position || eng.position.id !== posId) return eng;
+          const pct =
+            eng.position.entryPremium > 0
+              ? Number((((ltp - eng.position.entryPremium) / eng.position.entryPremium) * 100).toFixed(2))
+              : 0;
+          return {
+            ...eng,
+            position: {
+              ...eng.position,
+              currentPremium: ltp,
+              unrealizedPnl: uPnl,
+              unrealizedPnlPct: pct,
+            },
+          };
+        };
+        const nextNifty = updateIdx(prev.indices.NIFTY);
+        const nextSensex = updateIdx(prev.indices.SENSEX);
+        const totalUnrealized = Number(
+          ((nextNifty.position?.unrealizedPnl || 0) + (nextSensex.position?.unrealizedPnl || 0)).toFixed(2)
+        );
+        return {
+          ...prev,
+          indices: { NIFTY: nextNifty, SENSEX: nextSensex },
+          portfolio: {
+            ...prev.portfolio,
+            unrealizedPnl: totalUnrealized,
+            currentEquity: Number((prev.capital.totalCapital + totalUnrealized).toFixed(2)),
+          },
+        };
+      });
+    }
+  });
 
   if (loading) {
     return <div className="text-sm text-slate-600 py-16 text-center font-medium">Loading Overnight Bullet terminal...</div>;
@@ -244,43 +302,62 @@ export const DashboardPage: React.FC = () => {
 
         <div
           className={`ob-kpi p-5 ${
-            data.portfolio.totalNetPnl > 0
+            (data.portfolio.openPositionsCount > 0
+              ? data.portfolio.unrealizedPnl
+              : data.portfolio.totalNetPnl) > 0
               ? 'ob-kpi-green'
-              : data.portfolio.totalNetPnl < 0
+              : (data.portfolio.openPositionsCount > 0
+                  ? data.portfolio.unrealizedPnl
+                  : data.portfolio.totalNetPnl) < 0
               ? 'ob-kpi-red'
               : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="ob-label">Live Net P&L ({data.portfolio.completedTrades})</span>
+            <span className="ob-label">
+              {data.portfolio.openPositionsCount > 0
+                ? `Live Open MTM (${data.portfolio.openPositionsCount} Open)`
+                : `Live Net P&L (${data.portfolio.completedTrades})`}
+            </span>
             <TrendingUp
               className={`w-4 h-4 ${
-                data.portfolio.totalNetPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
+                (data.portfolio.openPositionsCount > 0
+                  ? data.portfolio.unrealizedPnl
+                  : data.portfolio.totalNetPnl) >= 0
+                  ? 'text-emerald-700'
+                  : 'text-red-600'
               }`}
             />
           </div>
           <div
             className={`text-2xl font-extrabold font-mono mt-2.5 ${
-              data.portfolio.totalNetPnl > 0
+              (data.portfolio.openPositionsCount > 0
+                ? data.portfolio.unrealizedPnl
+                : data.portfolio.totalNetPnl) > 0
                 ? 'text-emerald-700'
-                : data.portfolio.totalNetPnl < 0
+                : (data.portfolio.openPositionsCount > 0
+                    ? data.portfolio.unrealizedPnl
+                    : data.portfolio.totalNetPnl) < 0
                 ? 'text-red-600'
                 : 'text-slate-950'
             }`}
           >
-            {formatInrCompact(data.portfolio.totalNetPnl, true)}
+            {data.portfolio.openPositionsCount > 0
+              ? formatInr(data.portfolio.unrealizedPnl, true)
+              : formatInrCompact(data.portfolio.totalNetPnl, true)}
           </div>
           <div className="text-[11px] text-slate-600 mt-1.5 font-medium">
-            Win Rate: {data.portfolio.winRatePct.toFixed(1)}% · Open MTM:{' '}
+            Realized ({data.portfolio.completedTrades}):{' '}
             <span
               className={
-                data.portfolio.unrealizedPnl >= 0
+                data.portfolio.totalNetPnl >= 0
                   ? 'text-emerald-700 font-bold'
                   : 'text-red-600 font-bold'
               }
             >
-              {formatInr(data.portfolio.unrealizedPnl, true)}
-            </span>
+              {formatInrCompact(data.portfolio.totalNetPnl, true)}
+            </span>{' '}
+            · Win: {data.portfolio.winRatePct.toFixed(1)}%
           </div>
         </div>
       </div>
