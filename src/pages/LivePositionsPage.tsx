@@ -13,7 +13,6 @@ function todayIstIso(): string {
 export const LivePositionsPage: React.FC = () => {
   const [positions, setPositions] = useState<LivePositionDTO[]>([]);
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
-  const [slEvents, setSlEvents] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -36,7 +35,6 @@ export const LivePositionsPage: React.FC = () => {
       const res = await api.getPositions();
       setPositions(res.openPositions);
       setOrders(res.recentOrders);
-      setSlEvents(res.stopLossEvents);
     } finally {
       if (!silent) setLoading(false);
     }
@@ -135,7 +133,7 @@ export const LivePositionsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-950">Live & Paper Positions</h1>
           <p className="text-sm text-slate-600">
-            Independent NIFTY and SENSEX overnight positions with original 30% option premium stop-loss tracking
+            Independent NIFTY and SENSEX overnight positions · No stop-loss · Mandatory exit at 09:16 IST next trading day
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -161,7 +159,7 @@ export const LivePositionsPage: React.FC = () => {
             Open Overnight Positions ({positions.length})
           </h2>
           <span className="text-xs text-slate-600">
-            SL is inactive overnight · Activates at 09:15 IST next trading day
+            No stop-loss on overnight trades · All positions exit at 09:16 IST next trading day
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -176,7 +174,6 @@ export const LivePositionsPage: React.FC = () => {
                 <th className="px-4 py-3 text-right">Entry Price</th>
                 <th className="px-4 py-3 text-right">Qty</th>
                 <th className="px-4 py-3 text-right">Lots</th>
-                <th className="px-4 py-3 text-right">Original SL</th>
                 <th className="px-4 py-3 text-right">Current Prem</th>
                 <th className="px-4 py-3 text-right">Current P&L</th>
                 <th className="px-4 py-3">Next Scheduled Action</th>
@@ -187,13 +184,13 @@ export const LivePositionsPage: React.FC = () => {
             <tbody className="divide-y divide-sky-100">
               {loading ? (
                 <tr>
-                  <td colSpan={14} className="px-4 py-8 text-center text-slate-600">
+                  <td colSpan={13} className="px-4 py-8 text-center text-slate-600">
                     Loading positions...
                   </td>
                 </tr>
               ) : positions.length === 0 ? (
                 <tr>
-                  <td colSpan={14} className="px-4 py-10 text-center text-slate-600">
+                  <td colSpan={13} className="px-4 py-10 text-center text-slate-600">
                     No open positions right now.
                   </td>
                 </tr>
@@ -210,9 +207,6 @@ export const LivePositionsPage: React.FC = () => {
                     <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.entryPremium.toFixed(2)}</td>
                     <td className="px-4 py-3 text-right font-mono text-slate-950">{p.quantity}</td>
                     <td className="px-4 py-3 text-right font-mono text-slate-950">{p.lots}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-red-600">
-                      ₹{p.originalStopLoss.toFixed(2)}
-                    </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.currentPremium.toFixed(2)}</td>
                     <td
                       className={`px-4 py-3 text-right font-mono font-bold ${
@@ -314,7 +308,7 @@ export const LivePositionsPage: React.FC = () => {
 
         <div className="ob-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-950">Next-Day Exit / SL Tick Tester</h3>
+            <h3 className="text-sm font-bold text-slate-950">Next-Day Exit Tick Tester</h3>
             <span className="text-[11px] text-slate-600">Click "Send Exit Tick" on an open position</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -357,62 +351,36 @@ export const LivePositionsPage: React.FC = () => {
             </label>
           </div>
           <div className="text-[11px] text-slate-600 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
-            Opening ≤ Original SL at 09:15 triggers GAP_DOWN_STOP_LOSS at actual market price.
+            <AlertTriangle className="w-3.5 h-3.5 text-slate-700" />
+            Stop-loss is disabled. All open overnight positions exit at 09:16 IST.
           </div>
         </div>
       </div>
 
-      {/* Recent Orders & Stop-Loss Events */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="ob-card p-4">
-          <h3 className="text-sm font-bold text-slate-950 mb-3">Recent Orders ({orders.length})</h3>
-          <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
-            {orders.length === 0 ? (
-              <div className="text-slate-600">No orders submitted yet.</div>
-            ) : (
-              orders.slice(0, 15).map((o) => (
-                <div key={String(o.id)} className="ob-subcard flex items-center justify-between p-2.5">
-                  <div>
-                    <span className="font-bold text-slate-950">{String(o.side)}</span>{' '}
-                    <span className="font-mono font-semibold text-slate-950">{String(o.contractSymbol)}</span>
-                    <div className="text-[11px] text-slate-600">{String(o.reason || '')}</div>
-                  </div>
-                  <div className="text-right font-mono">
-                    <div className="text-slate-950 font-semibold">
-                      {String(o.filledQuantity)}/{String(o.quantity)} @ ₹
-                      {o.averagePrice != null ? Number(o.averagePrice).toFixed(2) : '—'}
-                    </div>
-                    <div className="text-[11px] text-emerald-700 font-semibold">{String(o.status)}</div>
-                  </div>
+      {/* Recent Orders */}
+      <div className="ob-card p-4">
+        <h3 className="text-sm font-bold text-slate-950 mb-3">Recent Orders ({orders.length})</h3>
+        <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
+          {orders.length === 0 ? (
+            <div className="text-slate-600">No orders submitted yet.</div>
+          ) : (
+            orders.slice(0, 15).map((o) => (
+              <div key={String(o.id)} className="ob-subcard flex items-center justify-between p-2.5">
+                <div>
+                  <span className="font-bold text-slate-950">{String(o.side)}</span>{' '}
+                  <span className="font-mono font-semibold text-slate-950">{String(o.contractSymbol)}</span>
+                  <div className="text-[11px] text-slate-600">{String(o.reason || '')}</div>
                 </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="ob-card p-4">
-          <h3 className="text-sm font-bold text-slate-950 mb-3">Stop-Loss Events ({slEvents.length})</h3>
-          <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
-            {slEvents.length === 0 ? (
-              <div className="text-slate-600">No stop-loss events recorded yet.</div>
-            ) : (
-              slEvents.slice(0, 15).map((ev) => (
-                <div key={String(ev.id)} className="ob-subcard flex items-center justify-between p-2.5">
-                  <div>
-                    <span className="font-bold text-red-600">{String(ev.eventType)}</span>
-                    <div className="text-[11px] text-slate-600">{String(ev.notes || '')}</div>
+                <div className="text-right font-mono">
+                  <div className="text-slate-950 font-semibold">
+                    {String(o.filledQuantity)}/{String(o.quantity)} @ ₹
+                    {o.averagePrice != null ? Number(o.averagePrice).toFixed(2) : '—'}
                   </div>
-                  <div className="text-right font-mono">
-                    <div className="text-slate-950 font-semibold">
-                      SL ₹{Number(ev.triggerPremium).toFixed(2)} · Obs ₹{Number(ev.observedPremium).toFixed(2)}
-                    </div>
-                    <div className="text-[11px] text-slate-600">{String(ev.eventTimeIst)} IST</div>
-                  </div>
+                  <div className="text-[11px] text-emerald-700 font-semibold">{String(o.status)}</div>
                 </div>
-              ))
-            )}
-          </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

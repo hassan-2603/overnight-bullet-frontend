@@ -23,10 +23,9 @@ const STRATEGY_PARAMS_TABLE = [
   ['Reference closing', '15:19 IST'],
   ['NIFTY ATM interval', '50'],
   ['SENSEX ATM interval', '100'],
-  ['Stop-loss', '30% of original entry premium'],
-  ['SL activation', 'Next trading day 09:15 IST'],
-  ['Gap-down exit', '09:15 IST (at market if open ≤ SL)'],
-  ['Mandatory exit', '09:16 IST (at market)'],
+  ['Stop-loss', 'Disabled (None)'],
+  ['Morning prep', '09:15 IST (sync live feed only)'],
+  ['Mandatory exit', '09:16 IST (exit all trades)'],
   ['Holding', 'Overnight'],
   ['Target / Trailing SL / BE', 'None'],
 ];

@@ -22,9 +22,9 @@ const SESSION_TIMELINE = [
   { time: '09:15 IST', title: 'Reference Open', desc: 'Capture official 09:15 index open for NIFTY & SENSEX' },
   { time: '15:19 IST', title: 'Signal Candle', desc: 'Compare 15:19 close vs 09:15 open (> CE, <= PE)' },
   { time: '15:20 IST', title: 'ATM Entry', desc: 'Buy nearest upcoming weekly ATM CE/PE independently' },
-  { time: 'Overnight', title: 'Hold Position', desc: 'No intraday target, no trailing SL, SL inactive overnight' },
-  { time: '09:15 Next', title: '30% SL Active', desc: 'Open <= SL exits immediately at market (Gap-Down SL)' },
-  { time: '09:16 Next', title: 'Mandatory Exit', desc: 'Market exit all remaining open positions' },
+  { time: 'Overnight', title: 'Hold Position', desc: 'No stop-loss, no intraday target, carry overnight' },
+  { time: '09:15 Next', title: 'Market Open', desc: 'Sync live morning feed · No stop-loss placed' },
+  { time: '09:16 Next', title: 'Mandatory Exit', desc: 'Exit all open overnight positions at 09:16 IST' },
 ];
 
 const IndexCard: React.FC<{ engine: IndexEngineStatus; zebuConnected: boolean }> = ({
@@ -101,16 +101,12 @@ const IndexCard: React.FC<{ engine: IndexEngineStatus; zebuConnected: boolean }>
               {formatInr(pos.unrealizedPnl, true)} ({formatPct(pos.unrealizedPnlPct)})
             </span>
           </div>
-          <div className="grid grid-cols-4 gap-2 text-slate-700">
+          <div className="grid grid-cols-3 gap-2 text-slate-700">
             <div>
               Entry: <span className="font-mono font-bold text-slate-950">₹{pos.entryPremium.toFixed(2)}</span>
             </div>
             <div>
               LTP: <span className="font-mono font-bold text-slate-950">₹{pos.currentPremium.toFixed(2)}</span>
-            </div>
-            <div>
-              SL (−30%):{' '}
-              <span className="font-mono font-bold text-red-600">₹{pos.originalStopLoss.toFixed(2)}</span>
             </div>
             <div>
               Qty: <span className="font-mono font-bold text-slate-950">{pos.quantity} ({pos.lots}L)</span>
