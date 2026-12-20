@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Link2,
   ShieldAlert,
@@ -11,7 +13,12 @@ import {
   Wifi,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { DashboardSummaryDTO, IndexEngineStatus } from '../shared/types';
+import {
+  AllocationPreview,
+  DashboardSummaryDTO,
+  IndexEngineStatus,
+  LivePositionDTO,
+} from '../shared/types';
 import { formatCountdown, formatInr, formatInrCompact, formatPct } from '../utils/format';
 import { OptionBadge, StateBadge } from '../components/common/Badge';
 import { LiveIndexChart } from '../components/charts/LiveIndexChart';
@@ -27,21 +34,25 @@ const SESSION_TIMELINE = [
   { time: '09:16 Next', title: 'Mandatory Exit', desc: 'Exit all open overnight positions at 09:16 IST' },
 ];
 
-const IndexCard: React.FC<{ engine: IndexEngineStatus; zebuConnected: boolean }> = ({
-  engine,
-  zebuConnected,
-}) => {
+const IndexCard: React.FC<{
+  engine: IndexEngineStatus;
+  zebuConnected: boolean;
+  titleOverride?: string;
+  badgeCode?: string;
+}> = ({ engine, zebuConnected, titleOverride, badgeCode }) => {
   const pos = engine.position;
   return (
     <div className="ob-card p-6 flex flex-col gap-5">
       <div className="flex items-center justify-between pb-3 border-b border-sky-100">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl flex items-center justify-center font-display font-extrabold text-sm bg-[#eef7fe] text-slate-950 border-[1.5px] border-sky-200">
-            {engine.index === 'NIFTY' ? 'NF' : 'SX'}
+            {badgeCode || (engine.index === 'NIFTY' ? 'NF' : 'SX')}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-extrabold text-slate-950">{engine.index}</h3>
+              <h3 className="text-lg font-extrabold text-slate-950">
+                {titleOverride || engine.index}
+              </h3>
               {engine.signalDirection && <OptionBadge type={engine.signalDirection} />}
             </div>
             <p className="text-xs text-slate-600 mt-0.5">
@@ -136,26 +147,45 @@ const IndexCard: React.FC<{ engine: IndexEngineStatus; zebuConnected: boolean }>
   );
 };
 
+type StrategyTabKey = 'NIFTY' | 'SENSEX' | 'OVERNIGHT_SENSEX';
+
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardSummaryDTO | null>(null);
   const [rules, setRules] = useState<Array<{ number: number; title: string; description: string }>>([]);
+  const [sensex0920Preview, setSensex0920Preview] = useState<AllocationPreview['sensex0920'] | null>(
+    null
+  );
+  const [sensex0920Position, setSensex0920Position] = useState<LivePositionDTO | null>(null);
+  const [selectedStrategy, setSelectedStrategy] = useState<StrategyTabKey | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.getDashboard(), api.getPlaybook()])
-      .then(([dash, pb]) => {
+    Promise.all([api.getDashboard(), api.getPlaybook(), api.getSettings(), api.getPositions()])
+      .then(([dash, pb, setRes, posRes]) => {
         setData(dash);
         setRules(pb.rules);
+        setSensex0920Preview(setRes.preview.sensex0920 ?? null);
+        const s0920Pos =
+          posRes.openPositions.find(
+            (p) => p.index === 'SENSEX' && p.exitTimeIst === '09:20'
+          ) ?? null;
+        setSensex0920Position(s0920Pos);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
 
     // Refresh real-time dashboard LTP & MTM P&L every 1 second
     const timer = setInterval(() => {
-      api
-        .getDashboard()
-        .then((dash) => setData(dash))
+      Promise.all([api.getDashboard(), api.getPositions()])
+        .then(([dash, posRes]) => {
+          setData(dash);
+          const s0920Pos =
+            posRes.openPositions.find(
+              (p) => p.index === 'SENSEX' && p.exitTimeIst === '09:20'
+            ) ?? null;
+          setSensex0920Position(s0920Pos);
+        })
         .catch(() => {});
     }, 1000);
     return () => clearInterval(timer);
@@ -214,6 +244,55 @@ export const DashboardPage: React.FC = () => {
   }
 
   const zebuConnected = data.connections.broker.connected;
+
+  const overnightSensexEngine: IndexEngineStatus = {
+    ...data.indices.SENSEX,
+    enabled: sensex0920Preview?.enabled ?? true,
+    allocationAmount: sensex0920Preview?.allocationAmount ?? 0,
+    affordableLots: sensex0920Preview?.affordableLots ?? 0,
+    position: sensex0920Position,
+    state: sensex0920Position ? sensex0920Position.state : data.indices.SENSEX.state,
+  };
+
+  const strategyItems: Array<{
+    key: StrategyTabKey;
+    name: string;
+    subtitle: string;
+    badge: string;
+    engine: IndexEngineStatus;
+    chartIndex: 'NIFTY' | 'SENSEX';
+    chartLabel: string;
+  }> = [
+    {
+      key: 'NIFTY',
+      name: 'NIFTY',
+      subtitle: '15:20 Entry · Exit 09:16 IST',
+      badge: 'NF',
+      engine: data.indices.NIFTY,
+      chartIndex: 'NIFTY',
+      chartLabel: 'NIFTY 50 (NSE|26000)',
+    },
+    {
+      key: 'SENSEX',
+      name: 'SENSEX',
+      subtitle: '15:20 Entry · Exit 09:16 IST',
+      badge: 'SX',
+      engine: data.indices.SENSEX,
+      chartIndex: 'SENSEX',
+      chartLabel: 'SENSEX (BSE|1)',
+    },
+    {
+      key: 'OVERNIGHT_SENSEX',
+      name: 'Overnight SENSEX',
+      subtitle: '15:20 Entry · Exit 09:20 IST',
+      badge: 'S20',
+      engine: overnightSensexEngine,
+      chartIndex: 'SENSEX',
+      chartLabel: 'Overnight SENSEX 09:20 (BSE|1)',
+    },
+  ];
+
+  const activeItem = strategyItems.find((item) => item.key === selectedStrategy) ?? null;
 
   return (
     <div className="space-y-6">
@@ -358,14 +437,77 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Independent NIFTY & SENSEX Live Engine Cards */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <IndexCard engine={data.indices.NIFTY} zebuConnected={zebuConnected} />
-        <IndexCard engine={data.indices.SENSEX} zebuConnected={zebuConnected} />
-      </div>
+      {/* 3 Strategy Selector Names: NIFTY, SENSEX, Overnight SENSEX */}
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {strategyItems.map((item) => {
+            const isSelected = selectedStrategy === item.key;
+            const pos = item.engine.position;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() =>
+                  setSelectedStrategy((prev) => (prev === item.key ? null : item.key))
+                }
+                className={`ob-card p-5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  isSelected
+                    ? 'ring-2 ring-slate-950 border-slate-950 bg-[#f0f9ff]'
+                    : 'hover:bg-[#f8fcff]'
+                }`}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center font-display font-extrabold text-sm bg-[#eef7fe] text-slate-950 border-[1.5px] border-sky-200">
+                    {item.badge}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-lg font-extrabold text-slate-950 truncate">
+                      {item.name}
+                    </div>
+                    <div className="text-xs text-slate-600 font-medium mt-0.5">
+                      {item.subtitle}
+                    </div>
+                    {pos && (
+                      <div
+                        className={`text-xs font-mono font-bold mt-1 ${
+                          pos.unrealizedPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
+                        }`}
+                      >
+                        {formatInr(pos.unrealizedPnl, true)} ({formatPct(pos.unrealizedPnlPct)})
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <StateBadge state={item.engine.state} />
+                  {isSelected ? (
+                    <ChevronUp className="w-4 h-4 text-slate-950" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-600" />
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Live NIFTY & SENSEX 1-Minute Candlestick Chart */}
-      <LiveIndexChart />
+        {/* Expanded Strategy Box + Live 1-Minute Graph on Click */}
+        {activeItem && (
+          <div className="space-y-5">
+            <IndexCard
+              engine={activeItem.engine}
+              zebuConnected={zebuConnected}
+              titleOverride={activeItem.name}
+              badgeCode={activeItem.badge}
+            />
+            <LiveIndexChart
+              key={activeItem.key}
+              fixedIndex={activeItem.chartIndex}
+              label={activeItem.chartLabel}
+            />
+          </div>
+        )}
+      </div>
 
       {/* Date-Wise Trade Calendar (Real Executed Trades) */}
       <TradeCalendar />

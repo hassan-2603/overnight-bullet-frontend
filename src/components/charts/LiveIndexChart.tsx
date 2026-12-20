@@ -6,8 +6,14 @@ import { api } from '../../services/api';
 import { useWebSocket } from '../../hooks/useWebSocket';
 import { formatNum } from '../../utils/format';
 
-export const LiveIndexChart: React.FC = () => {
-  const [selectedIndex, setSelectedIndex] = useState<IndexSymbol>('NIFTY');
+interface LiveIndexChartProps {
+  fixedIndex?: IndexSymbol;
+  label?: string;
+}
+
+export const LiveIndexChart: React.FC<LiveIndexChartProps> = ({ fixedIndex, label }) => {
+  const [selectedIndex, setSelectedIndex] = useState<IndexSymbol>(fixedIndex ?? 'NIFTY');
+  const activeIndex: IndexSymbol = fixedIndex ?? selectedIndex;
   const [ltp, setLtp] = useState<number | null>(null);
   const [open0915, setOpen0915] = useState<number | null>(null);
   const [isLiveFeed, setIsLiveFeed] = useState(false);
@@ -97,13 +103,13 @@ export const LiveIndexChart: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    void loadCandles(selectedIndex);
-  }, [selectedIndex]);
+    void loadCandles(activeIndex);
+  }, [activeIndex]);
 
   useWebSocket(
     (type, payload) => {
       const p = payload as Record<string, unknown> | undefined;
-      if (!p || p.index !== selectedIndex) return;
+      if (!p || p.index !== activeIndex) return;
 
       if (type === 'TICK' && typeof p.ltp === 'number') {
         setLtp(p.ltp);
@@ -126,7 +132,7 @@ export const LiveIndexChart: React.FC = () => {
       }
     },
     () => {
-      void loadCandles(selectedIndex);
+      void loadCandles(activeIndex);
     }
   );
 
@@ -137,22 +143,28 @@ export const LiveIndexChart: React.FC = () => {
     <div className="ob-card p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex rounded-lg border border-sky-200 bg-[#f0f9ff] p-0.5 text-xs">
-            {(['NIFTY', 'SENSEX'] as IndexSymbol[]).map((ix) => (
-              <button
-                key={ix}
-                type="button"
-                onClick={() => setSelectedIndex(ix)}
-                className={`px-3 py-1 rounded-md font-semibold transition-all ${
-                  selectedIndex === ix
-                    ? 'bg-slate-950 text-white shadow-sm'
-                    : 'text-slate-800 hover:bg-white'
-                }`}
-              >
-                {ix === 'NIFTY' ? 'NIFTY 50 (NSE|26000)' : 'SENSEX (BSE|1)'}
-              </button>
-            ))}
-          </div>
+          {fixedIndex ? (
+            <div className="px-3.5 py-1.5 rounded-lg border border-sky-200 bg-[#f0f9ff] text-xs font-extrabold text-slate-950">
+              {label || (activeIndex === 'NIFTY' ? 'NIFTY 50 (NSE|26000)' : 'SENSEX (BSE|1)')}
+            </div>
+          ) : (
+            <div className="flex rounded-lg border border-sky-200 bg-[#f0f9ff] p-0.5 text-xs">
+              {(['NIFTY', 'SENSEX'] as IndexSymbol[]).map((ix) => (
+                <button
+                  key={ix}
+                  type="button"
+                  onClick={() => setSelectedIndex(ix)}
+                  className={`px-3 py-1 rounded-md font-semibold transition-all ${
+                    activeIndex === ix
+                      ? 'bg-slate-950 text-white shadow-sm'
+                      : 'text-slate-800 hover:bg-white'
+                  }`}
+                >
+                  {ix === 'NIFTY' ? 'NIFTY 50 (NSE|26000)' : 'SENSEX (BSE|1)'}
+                </button>
+              ))}
+            </div>
+          )}
 
           <span
             className={`inline-flex items-center gap-1 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
@@ -192,7 +204,7 @@ export const LiveIndexChart: React.FC = () => {
         <div ref={chartHostRef} className="w-full" />
         {!hasCandles && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/90 text-xs text-slate-700 text-center px-4">
-            Connect Zebu MYNT QuickAuth in Settings during market hours (09:15–15:30 IST) to stream live 1-minute {selectedIndex} candlesticks.
+            Connect Zebu MYNT QuickAuth in Settings during market hours (09:15–15:30 IST) to stream live 1-minute {activeIndex} candlesticks.
           </div>
         )}
       </div>
