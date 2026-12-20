@@ -12,7 +12,7 @@ import {
   Wallet,
   Wifi,
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, OvernightSensex0920BrokerState } from '../services/api';
 import {
   AllocationPreview,
   DashboardSummaryDTO,
@@ -172,6 +172,7 @@ export const DashboardPage: React.FC = () => {
     null
   );
   const [allocPcts, setAllocPcts] = useState({ nifty: 20, sensex: 20, sensex0920: 0 });
+  const [s0920Broker, setS0920Broker] = useState<OvernightSensex0920BrokerState | null>(null);
   const [sensex0920Position, setSensex0920Position] = useState<LivePositionDTO | null>(null);
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyTabKey | null>(null);
   const [showPlaybook, setShowPlaybook] = useState(false);
@@ -179,11 +180,18 @@ export const DashboardPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.getDashboard(), api.getPlaybook(), api.getSettings(), api.getPositions()])
-      .then(([dash, pb, setRes, posRes]) => {
+    Promise.all([
+      api.getDashboard(),
+      api.getPlaybook(),
+      api.getSettings(),
+      api.getPositions(),
+      api.getOvernightSensex0920State().catch(() => null),
+    ])
+      .then(([dash, pb, setRes, posRes, s0920State]) => {
         setData(dash);
         setRules(pb.rules);
         setSensex0920Preview(setRes.preview.sensex0920 ?? null);
+        setS0920Broker(s0920State);
         setAllocPcts({
           nifty: setRes.settings.niftyAllocationPct,
           sensex: setRes.settings.sensexAllocationPct,
@@ -364,14 +372,13 @@ export const DashboardPage: React.FC = () => {
 
       {/* 6 Executive KPI Boxes (Screenshot Deep Teal-Navy Gradient · White Funds · Green Profit · Red Loss) */}
       {(() => {
-        const s0920Amount = sensex0920Preview?.allocationAmount ?? 0;
-        const unusedPct = Math.max(0, 100 - (allocPcts.nifty + allocPcts.sensex + allocPcts.sensex0920));
+        const s0920Connected = Boolean(s0920Broker?.broker_connected);
+        const s0920Avail = s0920Broker?.available_margin ?? 0;
+        const s0920Amount = Number(((s0920Avail * allocPcts.sensex0920) / 100).toFixed(2));
+        const unusedPct = Math.max(0, 100 - (allocPcts.nifty + allocPcts.sensex));
         const unusedAmount = Math.max(
           0,
-          data.capital.totalCapital -
-            data.capital.niftyAllocation -
-            data.capital.sensexAllocation -
-            s0920Amount
+          data.capital.totalCapital - data.capital.niftyAllocation - data.capital.sensexAllocation
         );
         const activePnl =
           data.portfolio.openPositionsCount > 0
@@ -416,10 +423,12 @@ export const DashboardPage: React.FC = () => {
             <div className="ob-grad-box p-6">
               <div className="ob-grad-label">Overnight SENSEX ({allocPcts.sensex0920}%)</div>
               <div className="ob-num text-3xl font-extrabold text-white mt-3">
-                {zebuConnected ? formatInr(s0920Amount) : '—'}
+                {s0920Connected ? formatInr(s0920Amount) : '—'}
               </div>
               <div className="text-xs text-[#6ee7b7]/85 mt-2 font-medium">
-                Independent BSE bucket · Exit 09:20 IST
+                {s0920Connected
+                  ? `Dedicated ${s0920Broker?.broker_user_id_masked} · Avail ${formatInr(s0920Avail)} · Exit 09:20`
+                  : 'Connect dedicated account · Exit 09:20 IST'}
               </div>
             </div>
 
@@ -429,7 +438,7 @@ export const DashboardPage: React.FC = () => {
                 {zebuConnected ? formatInr(unusedAmount) : '—'}
               </div>
               <div className="text-xs text-sky-200/70 mt-2 font-medium">
-                Untouched capital buffer
+                Main account untouched buffer
               </div>
             </div>
 

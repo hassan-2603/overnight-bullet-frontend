@@ -101,7 +101,7 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      if (totalCapital >= 10_000 && niftyPct + sensexPct + sensex0920Pct <= 100) {
+      if (totalCapital >= 10_000 && niftyPct + sensexPct <= 100 && sensex0920Pct <= 100) {
         api
           .previewSettings({
             totalCapital,
@@ -192,10 +192,17 @@ export const SettingsPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
-    if (niftyPct + sensexPct + sensex0920Pct > 100) {
+    if (niftyPct + sensexPct > 100) {
       setFeedback({
         type: 'err',
-        text: 'Combined NIFTY + SENSEX + SENSEX 09:20 allocation cannot exceed 100%.',
+        text: 'Combined NIFTY + SENSEX allocation on main account cannot exceed 100%.',
+      });
+      return;
+    }
+    if (sensex0920Pct < 0 || sensex0920Pct > 100) {
+      setFeedback({
+        type: 'err',
+        text: 'Overnight SENSEX 09:20 allocation must be between 0% and 100% of its dedicated account margin.',
       });
       return;
     }
@@ -240,7 +247,7 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  const combinedPct = niftyPct + sensexPct + sensex0920Pct;
+  const combinedPct = niftyPct + sensexPct;
   const unusedPct = Math.max(0, 100 - combinedPct);
 
   return (
@@ -446,7 +453,7 @@ export const SettingsPage: React.FC = () => {
 
               <label className="space-y-1.5">
                 <span className="text-slate-700 font-semibold">
-                  Overnight SENSEX 09:20 (%) — Exit 09:20 IST
+                  Overnight SENSEX 09:20 (% of dedicated account margin)
                 </span>
                 <input
                   type="number"
