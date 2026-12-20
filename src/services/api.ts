@@ -308,7 +308,40 @@ export const api = {
       official0915Open: number | null;
       candles: Array<{ time: number; open: number; high: number; low: number; close: number }>;
     }>(`/market/live-candles?index=${index}`),
+
+  getOvernightSensex0920State: () =>
+    request<OvernightSensex0920BrokerState>('/strategies/overnight-sensex-0920/state'),
+
+  connectOvernightSensex0920Account: (payload: {
+    user_id: string;
+    password: string;
+    factor2?: string;
+    totp_secret?: string;
+    vendor_code: string;
+    api_secret: string;
+    imei?: string;
+  }) =>
+    request<OvernightSensex0920BrokerState>('/strategies/overnight-sensex-0920/account/connect', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  disconnectOvernightSensex0920Account: () =>
+    request<OvernightSensex0920BrokerState>('/strategies/overnight-sensex-0920/account/disconnect', {
+      method: 'POST',
+    }),
 };
+
+export interface OvernightSensex0920BrokerState {
+  strategy: 'OVERNIGHT_SENSEX_0920';
+  broker_connected: boolean;
+  broker_user_id_masked: string | null;
+  expires_at: string | null;
+  available_margin: number | null;
+  enabled: boolean;
+  allocation_pct: number;
+  last_error: string | null;
+}
 
 export interface AnalyticsResponse {
   overall: {

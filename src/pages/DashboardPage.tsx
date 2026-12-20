@@ -23,6 +23,7 @@ import { formatCountdown, formatInr, formatInrCompact, formatPct } from '../util
 import { OptionBadge, StateBadge } from '../components/common/Badge';
 import { LiveIndexChart } from '../components/charts/LiveIndexChart';
 import { TradeCalendar } from '../components/dashboard/TradeCalendar';
+import { OvernightSensexAccountBox } from '../components/dashboard/OvernightSensexAccountBox';
 import { useWebSocket } from '../hooks/useWebSocket';
 
 const SESSION_TIMELINE = [
@@ -571,6 +572,7 @@ export const DashboardPage: React.FC = () => {
         {/* Expanded Strategy Box + Live 1-Minute Graph on Click */}
         {activeItem && (
           <div className="space-y-5">
+            {activeItem.key === 'OVERNIGHT_SENSEX' && <OvernightSensexAccountBox />}
             <IndexCard
               engine={activeItem.engine}
               zebuConnected={zebuConnected}
