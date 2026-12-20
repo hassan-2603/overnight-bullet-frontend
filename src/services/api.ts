@@ -96,9 +96,11 @@ export const api = {
     startingCapital?: number;
     niftyAllocationPct: number;
     sensexAllocationPct: number;
+    sensex0920AllocationPct?: number;
     sizingMode: SizingMode;
     niftyEnabled?: boolean;
     sensexEnabled?: boolean;
+    sensex0920Enabled?: boolean;
   }) =>
     request<{ preview: AllocationPreview }>('/settings/preview', {
       method: 'POST',

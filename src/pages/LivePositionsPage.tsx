@@ -197,7 +197,12 @@ export const LivePositionsPage: React.FC = () => {
               ) : (
                 positions.map((p) => (
                   <tr key={p.id} className="hover:bg-[#f0f9ff]/60 transition-colors">
-                    <td className="px-4 py-3 font-bold text-slate-950">{p.index}</td>
+                    <td className="px-4 py-3 font-bold text-slate-950">
+                      <div>{p.index}</div>
+                      <div className="text-[10px] font-mono font-semibold text-slate-600">
+                        Exit {p.exitTimeIst || '09:16'} IST
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-mono font-semibold text-slate-950">{p.contractSymbol}</td>
                     <td className="px-4 py-3">
                       <OptionBadge type={p.optionType} />

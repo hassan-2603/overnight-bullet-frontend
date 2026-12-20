@@ -25,7 +25,8 @@ const STRATEGY_PARAMS_TABLE = [
   ['SENSEX ATM interval', '100'],
   ['Stop-loss', 'Disabled (None)'],
   ['Morning prep', '09:15 IST (sync live feed only)'],
-  ['Mandatory exit', '09:16 IST (exit all trades)'],
+  ['Mandatory exit', '09:16 IST (NIFTY & SENSEX)'],
+  ['SENSEX 09:20 exit', '09:20 IST (independent SENSEX leg)'],
   ['Holding', 'Overnight'],
   ['Target / Trailing SL / BE', 'None'],
 ];
@@ -48,11 +49,13 @@ export const SettingsPage: React.FC = () => {
   const [startingCapital, setStartingCapital] = useState(1_000_000);
   const [niftyPct, setNiftyPct] = useState(20);
   const [sensexPct, setSensexPct] = useState(20);
+  const [sensex0920Pct, setSensex0920Pct] = useState(0);
   const [sizingMode, setSizingMode] = useState<SizingMode>('COMPOUNDING');
   const [tradingMode, setTradingMode] = useState<TradingMode>('PAPER');
   const [liveConfirmed, setLiveConfirmed] = useState(false);
   const [niftyEnabled, setNiftyEnabled] = useState(true);
   const [sensexEnabled, setSensexEnabled] = useState(true);
+  const [sensex0920Enabled, setSensex0920Enabled] = useState(true);
   const [brokerage, setBrokerage] = useState(20);
 
   const [saving, setSaving] = useState(false);
@@ -81,11 +84,13 @@ export const SettingsPage: React.FC = () => {
     setStartingCapital(res.settings.startingCapital);
     setNiftyPct(res.settings.niftyAllocationPct);
     setSensexPct(res.settings.sensexAllocationPct);
+    setSensex0920Pct(res.settings.sensex0920AllocationPct ?? 0);
     setSizingMode(res.settings.sizingMode);
     setTradingMode(res.settings.tradingMode);
     setLiveConfirmed(res.settings.liveTradingConfirmed);
     setNiftyEnabled(res.settings.niftyEnabled);
     setSensexEnabled(res.settings.sensexEnabled);
+    setSensex0920Enabled(res.settings.sensex0920Enabled ?? true);
     setBrokerage(res.settings.brokeragePerLotPerOrder);
   };
 
@@ -96,23 +101,35 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      if (totalCapital >= 10_000 && niftyPct + sensexPct <= 100) {
+      if (totalCapital >= 10_000 && niftyPct + sensexPct + sensex0920Pct <= 100) {
         api
           .previewSettings({
             totalCapital,
             startingCapital,
             niftyAllocationPct: niftyPct,
             sensexAllocationPct: sensexPct,
+            sensex0920AllocationPct: sensex0920Pct,
             sizingMode,
             niftyEnabled,
             sensexEnabled,
+            sensex0920Enabled,
           })
           .then((r) => setPreview(r.preview))
           .catch(() => {});
       }
     }, 200);
     return () => clearTimeout(t);
-  }, [totalCapital, startingCapital, niftyPct, sensexPct, sizingMode, niftyEnabled, sensexEnabled]);
+  }, [
+    totalCapital,
+    startingCapital,
+    niftyPct,
+    sensexPct,
+    sensex0920Pct,
+    sizingMode,
+    niftyEnabled,
+    sensexEnabled,
+    sensex0920Enabled,
+  ]);
 
   const handleZebuConnect = async () => {
     setFeedback(null);
@@ -175,8 +192,11 @@ export const SettingsPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
-    if (niftyPct + sensexPct > 100) {
-      setFeedback({ type: 'err', text: 'Combined NIFTY + SENSEX allocation cannot exceed 100%.' });
+    if (niftyPct + sensexPct + sensex0920Pct > 100) {
+      setFeedback({
+        type: 'err',
+        text: 'Combined NIFTY + SENSEX + SENSEX 09:20 allocation cannot exceed 100%.',
+      });
       return;
     }
     setSaving(true);
@@ -186,11 +206,13 @@ export const SettingsPage: React.FC = () => {
         startingCapital,
         niftyAllocationPct: niftyPct,
         sensexAllocationPct: sensexPct,
+        sensex0920AllocationPct: sensex0920Pct,
         sizingMode,
         tradingMode,
         liveTradingConfirmed: liveConfirmed,
         niftyEnabled,
         sensexEnabled,
+        sensex0920Enabled,
         brokeragePerLotPerOrder: brokerage,
       });
       setFeedback({
@@ -218,7 +240,7 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  const combinedPct = niftyPct + sensexPct;
+  const combinedPct = niftyPct + sensexPct + sensex0920Pct;
   const unusedPct = Math.max(0, 100 - combinedPct);
 
   return (
@@ -410,7 +432,7 @@ export const SettingsPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-1.5">
-                <span className="text-slate-700 font-semibold">SENSEX Allocation (%) — Default 20%</span>
+                <span className="text-slate-700 font-semibold">SENSEX Allocation (%) — Exit 09:16 IST</span>
                 <input
                   type="number"
                   min={0}
@@ -418,6 +440,21 @@ export const SettingsPage: React.FC = () => {
                   step={1}
                   value={sensexPct}
                   onChange={(e) => setSensexPct(Number(e.target.value))}
+                  className="ob-input font-mono text-sm font-semibold"
+                />
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-slate-700 font-semibold">
+                  Overnight SENSEX 09:20 (%) — Exit 09:20 IST
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={sensex0920Pct}
+                  onChange={(e) => setSensex0920Pct(Number(e.target.value))}
                   className="ob-input font-mono text-sm font-semibold"
                 />
               </label>
@@ -434,14 +471,14 @@ export const SettingsPage: React.FC = () => {
                 </select>
               </label>
 
-              <div className="flex items-end gap-4 pb-1">
+              <div className="sm:col-span-2 flex flex-wrap items-center gap-5 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer text-slate-900 font-medium">
                   <input
                     type="checkbox"
                     checked={niftyEnabled}
                     onChange={(e) => setNiftyEnabled(e.target.checked)}
                   />
-                  Enable NIFTY
+                  Enable NIFTY (09:16)
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer text-slate-900 font-medium">
                   <input
@@ -449,7 +486,15 @@ export const SettingsPage: React.FC = () => {
                     checked={sensexEnabled}
                     onChange={(e) => setSensexEnabled(e.target.checked)}
                   />
-                  Enable SENSEX
+                  Enable SENSEX (09:16)
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-slate-900 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={sensex0920Enabled}
+                    onChange={(e) => setSensex0920Enabled(e.target.checked)}
+                  />
+                  Enable SENSEX 09:20 (09:20 Exit)
                 </label>
               </div>
             </div>
@@ -479,12 +524,19 @@ export const SettingsPage: React.FC = () => {
             <h3 className="text-sm font-bold text-slate-950">Pre-Save Allocation Preview</h3>
             {preview ? (
               <div className="space-y-3 text-xs">
-                {(['nifty', 'sensex'] as const).map((k) => {
-                  const row = preview[k];
+                {(
+                  [
+                    { key: 'nifty', label: 'NIFTY (Exit 09:16)' },
+                    { key: 'sensex', label: 'SENSEX (Exit 09:16)' },
+                    { key: 'sensex0920', label: 'SENSEX 09:20 (Exit 09:20)' },
+                  ] as const
+                ).map(({ key, label }) => {
+                  const row = preview[key];
+                  if (!row) return null;
                   return (
-                    <div key={k} className="ob-subcard p-3 space-y-1.5">
+                    <div key={key} className="ob-subcard p-3 space-y-1.5">
                       <div className="flex items-center justify-between font-bold text-slate-950">
-                        <span>{k.toUpperCase()}</span>
+                        <span>{label}</span>
                         <span className="font-mono text-emerald-700">{row.affordableLots} lots</span>
                       </div>
                       <div className="flex justify-between text-slate-600">
