@@ -4,11 +4,11 @@
 
 @layer base {
   body {
-    background-color: #edf7fe;
-    background-image: radial-gradient(#cbe7fb 0.75px, transparent 0.75px);
-    background-size: 22px 22px;
-    color: #0b1220;
+    background: linear-gradient(180deg, #f7fbff 0%, #edf6fd 55%, #f4faff 100%);
+    background-attachment: fixed;
+    color: #09111f;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3 {
@@ -22,53 +22,52 @@
 }
 
 @layer components {
-  /* Weighted institutional card with crisp sky-blue border & tactile lift */
+  /* Clean institutional card with refined sky-blue hairline border & gentle lift */
   .ob-card {
     background: #ffffff;
-    border: 1.5px solid #bae6fd;
-    border-radius: 16px;
+    border: 1px solid #d6ebfb;
+    border-radius: 18px;
     box-shadow:
-      0 1px 2px rgba(15, 23, 42, 0.04),
-      0 8px 24px -10px rgba(14, 165, 233, 0.14);
+      0 1px 2px rgba(15, 23, 42, 0.03),
+      0 10px 28px -16px rgba(14, 116, 144, 0.14);
     transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 200ms ease,
       background-color 200ms ease;
   }
   .ob-card:hover {
-    transform: translateY(-3px);
-    border-color: #7dd3fc;
-    background-color: #fcfdff;
+    transform: translateY(-2px);
+    border-color: #93d5fc;
     box-shadow:
-      0 4px 10px rgba(15, 23, 42, 0.06),
-      0 18px 34px -12px rgba(14, 165, 233, 0.22);
+      0 4px 12px rgba(15, 23, 42, 0.045),
+      0 18px 34px -16px rgba(14, 116, 144, 0.2);
   }
 
-  /* Weighted KPI card with subtle top accent rule */
+  /* Executive KPI card with subtle refined top accent */
   .ob-kpi {
-    background: #ffffff;
-    border: 1.5px solid #bae6fd;
-    border-top-width: 3px;
-    border-top-color: #0f172a;
-    border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    border: 1px solid #d6ebfb;
+    border-top: 2.5px solid #0f172a;
+    border-radius: 18px;
     box-shadow:
-      0 2px 4px rgba(15, 23, 42, 0.04),
-      0 10px 26px -12px rgba(14, 165, 233, 0.16);
+      0 1px 2px rgba(15, 23, 42, 0.03),
+      0 10px 26px -16px rgba(14, 116, 144, 0.14);
     transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 200ms ease;
   }
   .ob-kpi:hover {
-    transform: translateY(-3px);
-    border-color: #7dd3fc;
+    transform: translateY(-2px);
+    border-color: #93d5fc;
     border-top-color: #0f172a;
     box-shadow:
-      0 6px 14px rgba(15, 23, 42, 0.07),
-      0 20px 36px -14px rgba(14, 165, 233, 0.24);
+      0 6px 16px rgba(15, 23, 42, 0.05),
+      0 20px 36px -16px rgba(14, 116, 144, 0.22);
   }
 
   .ob-kpi-green {
     border-top-color: #15803d;
+    background: linear-gradient(180deg, #ffffff 0%, #f6fef9 100%);
   }
   .ob-kpi-green:hover {
     border-top-color: #15803d;
@@ -76,31 +75,32 @@
 
   .ob-kpi-red {
     border-top-color: #dc2626;
+    background: linear-gradient(180deg, #ffffff 0%, #fff8f8 100%);
   }
   .ob-kpi-red:hover {
     border-top-color: #dc2626;
   }
 
-  /* Inner recessed very light sky-blue metric tile */
+  /* Calm very light sky-blue recessed surface */
   .ob-subcard {
-    background: #f2f9ff;
-    border: 1px solid #cbe7fb;
+    background: #f5faff;
+    border: 1px solid #dceefd;
     border-radius: 12px;
     transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
   }
   .ob-subcard:hover {
-    transform: translateY(-1.5px);
-    border-color: #7dd3fc;
-    background-color: #e7f4fe;
-    box-shadow: 0 4px 12px -4px rgba(14, 165, 233, 0.18);
+    transform: translateY(-1px);
+    border-color: #93d5fc;
+    background-color: #ecf6ff;
+    box-shadow: 0 4px 12px -6px rgba(14, 116, 144, 0.16);
   }
 
   .ob-label {
-    @apply text-[11px] font-bold uppercase tracking-wider text-slate-500;
+    @apply text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500;
   }
 
   .ob-input {
-    @apply w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-950 placeholder-slate-400 transition-all focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-sky-100;
+    @apply w-full bg-white border border-sky-200/90 rounded-xl px-3.5 py-2.5 text-slate-950 placeholder-slate-400 transition-all focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-sky-100;
   }
 
   .ob-btn-primary {
@@ -108,7 +108,7 @@
   }
 
   .ob-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold tracking-wide bg-white hover:bg-[#f0f9ff] text-slate-950 border-[1.5px] border-sky-200 hover:border-sky-300 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold tracking-wide bg-white hover:bg-[#f2f9ff] text-slate-950 border border-sky-200 hover:border-sky-300 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-40;
   }
 }
 

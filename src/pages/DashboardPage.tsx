@@ -157,6 +157,7 @@ export const DashboardPage: React.FC = () => {
   );
   const [sensex0920Position, setSensex0920Position] = useState<LivePositionDTO | null>(null);
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyTabKey | null>(null);
+  const [showPlaybook, setShowPlaybook] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -295,14 +296,17 @@ export const DashboardPage: React.FC = () => {
   const activeItem = strategyItems.find((item) => item.key === selectedStrategy) ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 pb-6">
       {/* Executive Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-sky-200/70">
         <div>
-          <div className="ob-label">Live Institutional Execution Desk</div>
-          <h1 className="text-3xl font-extrabold text-slate-950 mt-0.5">Overnight Bullet Dashboard</h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Real-time NIFTY & SENSEX overnight ATM option buying · 15:20 IST entry → 09:16 IST next-day exit
+          <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+            Live Institutional Execution Desk
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-950 mt-1">Overnight Bullet</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Automated NIFTY &amp; SENSEX overnight ATM option desk · 15:20 IST entry → 09:16 / 09:20 IST exit
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -311,7 +315,7 @@ export const DashboardPage: React.FC = () => {
           </Link>
           <Link to="/settings" className="ob-btn-primary">
             <Link2 className="w-3.5 h-3.5" />
-            {zebuConnected ? 'Broker & Capital Settings' : 'Connect Zebu MYNT'}
+            {zebuConnected ? 'Broker & Settings' : 'Connect Zebu MYNT'}
           </Link>
         </div>
       </div>
@@ -438,8 +442,26 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* 3 Strategy Selector Names: NIFTY, SENSEX, Overnight SENSEX */}
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="ob-label">Active Strategies</div>
+            <h2 className="text-base font-extrabold text-slate-950 mt-0.5">
+              Select a strategy to inspect live metrics &amp; 1-minute chart
+            </h2>
+          </div>
+          {activeItem && (
+            <button
+              type="button"
+              onClick={() => setSelectedStrategy(null)}
+              className="text-xs font-bold text-slate-600 hover:text-slate-950 px-3 py-1.5 rounded-lg bg-white border border-sky-200 transition-colors"
+            >
+              Collapse View
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {strategyItems.map((item) => {
             const isSelected = selectedStrategy === item.key;
             const pos = item.engine.position;
@@ -450,41 +472,53 @@ export const DashboardPage: React.FC = () => {
                 onClick={() =>
                   setSelectedStrategy((prev) => (prev === item.key ? null : item.key))
                 }
-                className={`ob-card p-5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                className={`ob-card p-5 text-left transition-all cursor-pointer flex items-center justify-between gap-4 ${
                   isSelected
-                    ? 'ring-2 ring-slate-950 border-slate-950 bg-[#f0f9ff]'
-                    : 'hover:bg-[#f8fcff]'
+                    ? 'ring-2 ring-slate-950 border-slate-950 bg-gradient-to-br from-white to-[#edf7fe]'
+                    : 'bg-white hover:bg-[#fafdff]'
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center font-display font-extrabold text-sm bg-[#eef7fe] text-slate-950 border-[1.5px] border-sky-200">
+                  <div
+                    className={`w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center font-display font-extrabold text-sm border transition-colors ${
+                      isSelected
+                        ? 'bg-slate-950 text-white border-slate-950'
+                        : 'bg-[#f0f9ff] text-slate-950 border-sky-200'
+                    }`}
+                  >
                     {item.badge}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-lg font-extrabold text-slate-950 truncate">
+                    <div className="text-base font-extrabold text-slate-950 truncate">
                       {item.name}
                     </div>
-                    <div className="text-xs text-slate-600 font-medium mt-0.5">
+                    <div className="text-xs text-slate-500 font-medium mt-0.5">
                       {item.subtitle}
                     </div>
-                    {pos && (
+                    {pos ? (
                       <div
-                        className={`text-xs font-mono font-bold mt-1 ${
+                        className={`text-xs font-mono font-bold mt-1.5 ${
                           pos.unrealizedPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
                         }`}
                       >
                         {formatInr(pos.unrealizedPnl, true)} ({formatPct(pos.unrealizedPnlPct)})
                       </div>
+                    ) : (
+                      <div className="text-[11px] font-mono text-slate-400 mt-1.5">
+                        Click to view details &amp; chart
+                      </div>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-col items-end gap-2 shrink-0">
                   <StateBadge state={item.engine.state} />
-                  {isSelected ? (
-                    <ChevronUp className="w-4 h-4 text-slate-950" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-600" />
-                  )}
+                  <span className="text-slate-400">
+                    {isSelected ? (
+                      <ChevronUp className="w-4 h-4 text-slate-950" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </span>
                 </div>
               </button>
             );
@@ -493,7 +527,7 @@ export const DashboardPage: React.FC = () => {
 
         {/* Expanded Strategy Box + Live 1-Minute Graph on Click */}
         {activeItem && (
-          <div className="space-y-5">
+          <div className="rounded-2xl bg-[#f4faff] border border-sky-200/90 p-5 space-y-5 shadow-inner">
             <IndexCard
               engine={activeItem.engine}
               zebuConnected={zebuConnected}
@@ -507,90 +541,108 @@ export const DashboardPage: React.FC = () => {
             />
           </div>
         )}
-      </div>
+      </section>
 
       {/* Date-Wise Trade Calendar (Real Executed Trades) */}
       <TradeCalendar />
 
-      {/* Daily Trading Session Timeline */}
-      <div className="ob-card p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div>
-            <div className="ob-label">Execution Schedule</div>
-            <h2 className="text-lg font-extrabold text-slate-950 mt-0.5">
-              Daily Trading Session Timeline
-            </h2>
+      {/* Execution Schedule & System Connectivity */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 ob-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <div className="ob-label">Execution Schedule</div>
+              <h2 className="text-base font-extrabold text-slate-950 mt-0.5">
+                Daily Trading Session Timeline
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-950 font-mono font-bold bg-[#f2f9ff] border border-sky-200 px-3.5 py-1.5 rounded-full">
+              <Clock className="w-3.5 h-3.5 text-slate-900" />
+              Next: {data.nextScheduledEvent.label} (
+              {formatCountdown(data.nextScheduledEvent.countdownSeconds)})
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-950 font-mono font-bold bg-[#f0f9ff] border-[1.5px] border-sky-200 px-3.5 py-1.5 rounded-full">
-            <Clock className="w-3.5 h-3.5 text-slate-900" />
-            Next: {data.nextScheduledEvent.label} (
-            {formatCountdown(data.nextScheduledEvent.countdownSeconds)})
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {SESSION_TIMELINE.map((step, i) => (
+              <div key={step.title} className="ob-subcard p-3.5">
+                <div className="text-[10.5px] font-mono text-slate-500 font-bold">
+                  0{i + 1} · {step.time}
+                </div>
+                <div className="text-xs font-extrabold text-slate-950 mt-1">{step.title}</div>
+                <div className="text-[11px] text-slate-600 mt-1 leading-relaxed">{step.desc}</div>
+              </div>
+            ))}
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          {SESSION_TIMELINE.map((step, i) => (
-            <div key={step.title} className="ob-subcard p-3.5">
-              <div className="text-[11px] font-mono text-slate-950 font-extrabold">
-                0{i + 1} · {step.time}
-              </div>
-              <div className="text-sm font-extrabold text-slate-950 mt-1.5">{step.title}</div>
-              <div className="text-xs text-slate-600 mt-1 leading-relaxed">{step.desc}</div>
+
+        <div className="ob-card p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-3.5">
+            <div>
+              <div className="ob-label">Infrastructure</div>
+              <h2 className="text-base font-extrabold text-slate-950 mt-0.5 flex items-center gap-2">
+                <Wifi className="w-4 h-4 text-slate-900" /> System &amp; Broker Health
+              </h2>
             </div>
-          ))}
+            <div className="space-y-2 text-xs">
+              <div className="ob-subcard flex items-center justify-between px-3.5 py-2.5">
+                <span className="text-slate-600 font-medium">Broker</span>
+                <span
+                  className={`font-mono font-bold ${
+                    data.connections.broker.connected ? 'text-emerald-700' : 'text-red-600'
+                  }`}
+                >
+                  {data.connections.broker.provider}
+                </span>
+              </div>
+              <div className="ob-subcard flex items-center justify-between px-3.5 py-2.5">
+                <span className="text-slate-600 font-medium">Market Feed</span>
+                <span
+                  className={`font-mono font-bold ${
+                    data.connections.marketData.connected ? 'text-emerald-700' : 'text-red-600'
+                  }`}
+                >
+                  {data.connections.marketData.status}
+                </span>
+              </div>
+              <div className="ob-subcard flex items-center justify-between px-3.5 py-2.5">
+                <span className="text-slate-600 font-medium">Instruments</span>
+                <span className="font-mono font-bold text-slate-950">
+                  {data.connections.instrumentMaster.synced
+                    ? `${data.connections.instrumentMaster.count} synced`
+                    : 'Awaiting sync'}
+                </span>
+              </div>
+              <div className="ob-subcard flex items-center justify-between px-3.5 py-2.5">
+                <span className="text-slate-600 font-medium">Exchange Day</span>
+                <span className="font-mono font-bold text-slate-950">
+                  {data.connections.exchangeCalendar.isTradingDay
+                    ? 'Trading Day'
+                    : `Closed (${data.connections.exchangeCalendar.nextTradingDay})`}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowPlaybook((v) => !v)}
+            className="ob-btn-secondary w-full justify-between"
+          >
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+              Strategy Playbook Rules ({rules.length})
+            </span>
+            {showPlaybook ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
-      {/* System Connectivity + Playbook */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="ob-card p-6 space-y-3.5">
-          <h2 className="text-lg font-extrabold text-slate-950 flex items-center gap-2">
-            <Wifi className="w-4 h-4 text-slate-900" /> System & Broker Health
+      {showPlaybook && (
+        <div className="ob-card p-6">
+          <h2 className="text-base font-extrabold text-slate-950 mb-4 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Overnight Bullet — Playbook Rules
           </h2>
-          <div className="space-y-2.5 text-xs">
-            <div className="ob-subcard flex items-center justify-between p-3">
-              <span className="text-slate-600 font-medium">Broker</span>
-              <span
-                className={`font-mono font-bold ${
-                  data.connections.broker.connected ? 'text-emerald-700' : 'text-red-600'
-                }`}
-              >
-                {data.connections.broker.provider} · {data.connections.broker.status}
-              </span>
-            </div>
-            <div className="ob-subcard flex items-center justify-between p-3">
-              <span className="text-slate-600 font-medium">Market Data Feed</span>
-              <span
-                className={`font-mono font-bold ${
-                  data.connections.marketData.connected ? 'text-emerald-700' : 'text-red-600'
-                }`}
-              >
-                {data.connections.marketData.provider} · {data.connections.marketData.status}
-              </span>
-            </div>
-            <div className="ob-subcard flex items-center justify-between p-3">
-              <span className="text-slate-600 font-medium">Instrument Master</span>
-              <span className="font-mono font-bold text-slate-950">
-                {data.connections.instrumentMaster.synced
-                  ? `${data.connections.instrumentMaster.count} synced`
-                  : 'Awaiting Zebu connect'}
-              </span>
-            </div>
-            <div className="ob-subcard flex items-center justify-between p-3">
-              <span className="text-slate-600 font-medium">Exchange Calendar</span>
-              <span className="font-mono font-bold text-slate-950">
-                {data.connections.exchangeCalendar.isTradingDay
-                  ? 'Trading Day'
-                  : `Closed (Next: ${data.connections.exchangeCalendar.nextTradingDay})`}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-2 ob-card p-6">
-          <h2 className="text-lg font-extrabold text-slate-950 mb-4 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Overnight Bullet — 8 Exact Playbook Rules
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
             {rules.map((r) => (
               <div key={r.number} className="ob-subcard p-3.5 text-xs">
                 <div className="font-extrabold text-slate-950">
@@ -601,7 +653,7 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
