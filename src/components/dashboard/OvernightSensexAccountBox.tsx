@@ -1,14 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, ShieldCheck, Unplug } from 'lucide-react';
+import { KeyRound, RefreshCw, Save, ShieldCheck, Unplug } from 'lucide-react';
 import { api, OvernightSensex0920BrokerState } from '../../services/api';
+import { SizingMode } from '../../shared/types';
 import { formatInr } from '../../utils/format';
 
-export const OvernightSensexAccountBox: React.FC = () => {
+interface OvernightSensexAccountBoxProps {
+  onStateChange?: (state: OvernightSensex0920BrokerState) => void;
+}
+
+export const OvernightSensexAccountBox: React.FC<OvernightSensexAccountBoxProps> = ({
+  onStateChange,
+}) => {
   const [state, setState] = useState<OvernightSensex0920BrokerState | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshingMargin, setRefreshingMargin] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  // Login form state (zero localStorage)
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [factor2, setFactor2] = useState('');
@@ -16,10 +26,25 @@ export const OvernightSensexAccountBox: React.FC = () => {
   const [vendorCode, setVendorCode] = useState('');
   const [apiSecret, setApiSecret] = useState('');
 
+  // Dedicated Overnight SENSEX 09:20 capital & % sizing state
+  const [allocPct, setAllocPct] = useState(0);
+  const [sizingMode, setSizingMode] = useState<SizingMode>('COMPOUNDING');
+  const [startingCapital, setStartingCapital] = useState(0);
+  const [enabled, setEnabled] = useState(true);
+
+  const applyState = (s: OvernightSensex0920BrokerState) => {
+    setState(s);
+    setAllocPct(s.allocation_pct ?? 0);
+    setSizingMode(s.sizing_mode ?? 'COMPOUNDING');
+    setStartingCapital(s.starting_capital ?? 0);
+    setEnabled(s.enabled ?? true);
+    onStateChange?.(s);
+  };
+
   const loadState = async () => {
     try {
       const s = await api.getOvernightSensex0920State();
-      setState(s);
+      applyState(s);
     } catch {
       // ignore transient error
     }
@@ -42,7 +67,7 @@ export const OvernightSensexAccountBox: React.FC = () => {
         vendor_code: vendorCode.trim(),
         api_secret: apiSecret,
       });
-      setState(res);
+      applyState(res);
       setPassword('');
       setFactor2('');
       setTotpSecret('');
@@ -64,7 +89,7 @@ export const OvernightSensexAccountBox: React.FC = () => {
     setBusy(true);
     try {
       const res = await api.disconnectOvernightSensex0920Account();
-      setState(res);
+      applyState(res);
       setFeedback({
         type: 'ok',
         text: 'Disconnected Overnight SENSEX 09:20 account. Automation paused without closing open Zebu positions.',
@@ -76,10 +101,61 @@ export const OvernightSensexAccountBox: React.FC = () => {
     }
   };
 
+  const handleRefreshMargin = async () => {
+    setFeedback(null);
+    setRefreshingMargin(true);
+    try {
+      const lim = await api.getOvernightSensex0920Limits();
+      const s = await api.getOvernightSensex0920State();
+      applyState(s);
+      if (startingCapital <= 0 && lim.availableMargin > 0) {
+        setStartingCapital(Math.floor(lim.availableMargin));
+      }
+      setFeedback({
+        type: 'ok',
+        text: `Refreshed live margin for ${s.broker_user_id_masked}: ${formatInr(lim.availableMargin)}.`,
+      });
+    } catch (err) {
+      setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setRefreshingMargin(false);
+    }
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setSavingConfig(true);
+    try {
+      const res = await api.saveOvernightSensex0920Config({
+        allocation_pct: allocPct,
+        sizing_mode: sizingMode,
+        starting_capital: startingCapital,
+        enabled,
+      });
+      applyState(res);
+      setFeedback({
+        type: 'ok',
+        text: `Saved Overnight SENSEX 09:20 sizing: ${res.allocation_pct}% (${res.sizing_mode}) strictly in ${res.broker_user_id_masked || 'dedicated account'}.`,
+      });
+    } catch (err) {
+      setFeedback({ type: 'err', text: (err as Error).message });
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
   const connected = Boolean(state?.broker_connected);
+  const availMargin = state?.available_margin ?? 0;
+  const effectiveBasis =
+    sizingMode === 'FIXED_PREMIUM' && startingCapital > 0
+      ? Math.min(startingCapital, availMargin > 0 ? availMargin : startingCapital)
+      : availMargin;
+  const computedAllocation = Number(((effectiveBasis * allocPct) / 100).toFixed(2));
 
   return (
-    <div className="ob-grad-box p-6 text-white space-y-4">
+    <div className="ob-grad-box p-6 text-white space-y-5">
+      {/* Header & Connection Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/10 border border-white/15">
@@ -92,18 +168,27 @@ export const OvernightSensexAccountBox: React.FC = () => {
           <div>
             <div className="ob-grad-label">Dedicated Execution Account · Overnight SENSEX 09:20</div>
             <h3 className="text-base font-extrabold text-white mt-0.5">
-              Isolated Zebu MYNT QuickAuth Login
+              Isolated Zebu MYNT QuickAuth &amp; Margin Sizing
             </h3>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {connected ? (
             <>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-[#4ade80] border border-emerald-400/35">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />
                 Connected · {state?.broker_user_id_masked}
               </span>
+              <button
+                type="button"
+                onClick={handleRefreshMargin}
+                disabled={refreshingMargin}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors disabled:opacity-40"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshingMargin ? 'animate-spin' : ''}`} />
+                Refresh Margin
+              </button>
               <button
                 type="button"
                 onClick={handleDisconnect}
@@ -133,25 +218,111 @@ export const OvernightSensexAccountBox: React.FC = () => {
         </div>
       </div>
 
+      {/* Dedicated Account Live Margin Summary */}
       {connected && (
-        <div className="ob-grad-inner p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div>
-            <span className="text-sky-200/75">Dedicated Available Margin: </span>
-            <span className="ob-num text-base font-extrabold text-white ml-1">
-              {state?.available_margin != null ? formatInr(state.available_margin) : '—'}
-            </span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="ob-grad-inner p-4">
+            <div className="ob-grad-label">Dedicated Live Margin ({state?.broker_user_id_masked})</div>
+            <div className="ob-num text-2xl font-extrabold text-white mt-1.5">
+              {formatInr(availMargin)}
+            </div>
+            <div className="text-[11px] text-sky-200/70 mt-1">Strictly isolated from main account</div>
           </div>
-          <div className="text-sky-200/75">
-            Auto-Expires:{' '}
-            <span className="text-white font-semibold">
+          <div className="ob-grad-inner p-4">
+            <div className="ob-grad-label">Trade Allocation ({allocPct}%)</div>
+            <div className="ob-num text-2xl font-extrabold text-white mt-1.5">
+              {formatInr(computedAllocation)}
+            </div>
+            <div className="text-[11px] text-[#6ee7b7] mt-1">
+              Mode: {sizingMode === 'FIXED_PREMIUM' ? 'FIXED PREMIUM (%)' : 'COMPOUNDING (%)'}
+            </div>
+          </div>
+          <div className="ob-grad-inner p-4">
+            <div className="ob-grad-label">Auto-Login &amp; Expiry</div>
+            <div className="text-sm font-extrabold text-white mt-2">
               {state?.expires_at
                 ? `${new Date(state.expires_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST`
                 : '06:00 AM IST'}
-            </span>
+            </div>
+            <div className="text-[11px] text-sky-200/70 mt-1">Auto-reconnects 08:45 AM IST (Mon–Fri)</div>
           </div>
         </div>
       )}
 
+      {/* Dedicated Sizing & Fixed-Premium % Controls */}
+      <form onSubmit={handleSaveConfig} className="ob-grad-inner p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-extrabold text-white text-sm">
+            Overnight SENSEX 09:20 — Capital &amp; Percentage Sizing
+          </span>
+          <label className="flex items-center gap-2 cursor-pointer text-sky-100 font-semibold">
+            <input
+              type="checkbox"
+              checked={enabled}
+              onChange={(e) => setEnabled(e.target.checked)}
+            />
+            Enable Strategy
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label className="space-y-1">
+            <span className="text-sky-200/80 font-semibold">Allocation (%) — 0 to 100%</span>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={allocPct}
+              onChange={(e) => setAllocPct(Number(e.target.value))}
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white font-bold ob-num focus:outline-none focus:border-[#6ee7b7]"
+            />
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-sky-200/80 font-semibold">Sizing Mode</span>
+            <select
+              value={sizingMode}
+              onChange={(e) => setSizingMode(e.target.value as SizingMode)}
+              className="w-full bg-[#091b33] border border-white/20 rounded-xl px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#6ee7b7]"
+            >
+              <option value="COMPOUNDING">COMPOUNDING (% of live margin)</option>
+              <option value="FIXED_PREMIUM">FIXED PREMIUM (% of fixed capital)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-sky-200/80 font-semibold">
+              Fixed Starting Capital (₹) {sizingMode === 'COMPOUNDING' ? '(Optional)' : ''}
+            </span>
+            <input
+              type="number"
+              min={0}
+              step={10000}
+              value={startingCapital}
+              onChange={(e) => setStartingCapital(Number(e.target.value))}
+              placeholder="e.g. 5000000"
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white font-bold ob-num focus:outline-none focus:border-[#6ee7b7]"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span className="text-[11px] text-sky-200/70">
+            Trades strictly inside {state?.broker_user_id_masked || 'its own dedicated account'} and never exceeds its own live available margin.
+          </span>
+          <button
+            type="submit"
+            disabled={savingConfig}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#6ee7b7] hover:bg-[#34d399] text-[#06282b] transition-colors disabled:opacity-40"
+          >
+            <Save className="w-3.5 h-3.5" />
+            {savingConfig ? 'Saving...' : 'Save Overnight SENSEX Sizing'}
+          </button>
+        </div>
+      </form>
+
+      {/* Dedicated QuickAuth Login Form */}
       {!connected && showForm && (
         <form onSubmit={handleConnect} className="ob-grad-inner p-4 space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -160,7 +331,7 @@ export const OvernightSensexAccountBox: React.FC = () => {
               <input
                 type="text"
                 required
-                placeholder="e.g. 47000S24"
+                placeholder="e.g. 47000S35"
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
                 className="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white placeholder-sky-200/40 focus:outline-none focus:border-[#6ee7b7]"
@@ -202,7 +373,7 @@ export const OvernightSensexAccountBox: React.FC = () => {
               <input
                 type="text"
                 required
-                placeholder="e.g. 47000S24_U"
+                placeholder="e.g. 47000S35"
                 value={vendorCode}
                 onChange={(e) => setVendorCode(e.target.value)}
                 className="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white placeholder-sky-200/40 focus:outline-none focus:border-[#6ee7b7]"

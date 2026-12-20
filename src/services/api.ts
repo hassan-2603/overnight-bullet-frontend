@@ -330,6 +330,26 @@ export const api = {
     request<OvernightSensex0920BrokerState>('/strategies/overnight-sensex-0920/account/disconnect', {
       method: 'POST',
     }),
+
+  getOvernightSensex0920Limits: () =>
+    request<{
+      cash: number;
+      payin: number;
+      brkcollamt: number;
+      marginused: number;
+      availableMargin: number;
+    }>('/strategies/overnight-sensex-0920/limits'),
+
+  saveOvernightSensex0920Config: (payload: {
+    allocation_pct: number;
+    sizing_mode: SizingMode;
+    starting_capital: number;
+    enabled: boolean;
+  }) =>
+    request<OvernightSensex0920BrokerState>('/strategies/overnight-sensex-0920/config', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface OvernightSensex0920BrokerState {
@@ -340,6 +360,8 @@ export interface OvernightSensex0920BrokerState {
   available_margin: number | null;
   enabled: boolean;
   allocation_pct: number;
+  sizing_mode: SizingMode;
+  starting_capital: number;
   last_error: string | null;
 }
 

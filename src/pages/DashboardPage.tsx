@@ -374,7 +374,14 @@ export const DashboardPage: React.FC = () => {
       {(() => {
         const s0920Connected = Boolean(s0920Broker?.broker_connected);
         const s0920Avail = s0920Broker?.available_margin ?? 0;
-        const s0920Amount = Number(((s0920Avail * allocPcts.sensex0920) / 100).toFixed(2));
+        const s0920Mode = s0920Broker?.sizing_mode ?? 'COMPOUNDING';
+        const s0920StartCap = s0920Broker?.starting_capital ?? 0;
+        const s0920Pct = s0920Broker?.allocation_pct ?? allocPcts.sensex0920;
+        const s0920Basis =
+          s0920Mode === 'FIXED_PREMIUM' && s0920StartCap > 0
+            ? Math.min(s0920StartCap, s0920Avail > 0 ? s0920Avail : s0920StartCap)
+            : s0920Avail;
+        const s0920Amount = Number(((s0920Basis * s0920Pct) / 100).toFixed(2));
         const unusedPct = Math.max(0, 100 - (allocPcts.nifty + allocPcts.sensex));
         const unusedAmount = Math.max(
           0,
@@ -421,13 +428,13 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div className="ob-grad-box p-6">
-              <div className="ob-grad-label">Overnight SENSEX ({allocPcts.sensex0920}%)</div>
+              <div className="ob-grad-label">Overnight SENSEX ({s0920Pct}%)</div>
               <div className="ob-num text-3xl font-extrabold text-white mt-3">
                 {s0920Connected ? formatInr(s0920Amount) : '—'}
               </div>
               <div className="text-xs text-[#6ee7b7]/85 mt-2 font-medium">
                 {s0920Connected
-                  ? `Dedicated ${s0920Broker?.broker_user_id_masked} · Avail ${formatInr(s0920Avail)} · Exit 09:20`
+                  ? `${s0920Broker?.broker_user_id_masked} · Margin ${formatInr(s0920Avail)} · ${s0920Mode === 'FIXED_PREMIUM' ? 'Fixed %' : 'Compounding'}`
                   : 'Connect dedicated account · Exit 09:20 IST'}
               </div>
             </div>
@@ -581,7 +588,9 @@ export const DashboardPage: React.FC = () => {
         {/* Expanded Strategy Box + Live 1-Minute Graph on Click */}
         {activeItem && (
           <div className="space-y-5">
-            {activeItem.key === 'OVERNIGHT_SENSEX' && <OvernightSensexAccountBox />}
+            {activeItem.key === 'OVERNIGHT_SENSEX' && (
+              <OvernightSensexAccountBox onStateChange={(st) => setS0920Broker(st)} />
+            )}
             <IndexCard
               engine={activeItem.engine}
               zebuConnected={zebuConnected}
