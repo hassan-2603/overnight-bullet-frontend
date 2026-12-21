@@ -13,6 +13,8 @@ function todayIstIso(): string {
 export const LivePositionsPage: React.FC = () => {
   const [positions, setPositions] = useState<LivePositionDTO[]>([]);
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
+  const [mainClientId, setMainClientId] = useState<string | null>(null);
+  const [s0920ClientId, setS0920ClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -42,6 +44,13 @@ export const LivePositionsPage: React.FC = () => {
 
   useEffect(() => {
     void load(false);
+    Promise.all([
+      api.getZebuStatus().catch(() => null),
+      api.getOvernightSensex0920State().catch(() => null),
+    ]).then(([mainSt, s0920St]) => {
+      if (mainSt?.clientId) setMainClientId(mainSt.clientId);
+      if (s0920St?.broker_user_id_masked) setS0920ClientId(s0920St.broker_user_id_masked);
+    });
     const id = setInterval(() => {
       void load(true);
     }, 1000);
@@ -167,13 +176,14 @@ export const LivePositionsPage: React.FC = () => {
             <thead className="bg-[#f0f9ff] text-slate-700 uppercase text-[11px] border-b border-sky-200">
               <tr>
                 <th className="px-4 py-3">Index</th>
-                <th className="px-4 py-3">Contract</th>
+                <th className="px-4 py-3">Contract / Account</th>
                 <th className="px-4 py-3">CE/PE</th>
                 <th className="px-4 py-3 text-right">Strike</th>
                 <th className="px-4 py-3">Expiry</th>
                 <th className="px-4 py-3 text-right">Entry Price</th>
                 <th className="px-4 py-3 text-right">Qty</th>
                 <th className="px-4 py-3 text-right">Lots</th>
+                <th className="px-4 py-3 text-right">Money Invested</th>
                 <th className="px-4 py-3 text-right">Current Prem</th>
                 <th className="px-4 py-3 text-right">Current P&L</th>
                 <th className="px-4 py-3">Next Scheduled Action</th>
@@ -184,56 +194,77 @@ export const LivePositionsPage: React.FC = () => {
             <tbody className="divide-y divide-sky-100">
               {loading ? (
                 <tr>
-                  <td colSpan={13} className="px-4 py-8 text-center text-slate-600">
+                  <td colSpan={14} className="px-4 py-8 text-center text-slate-600">
                     Loading positions...
                   </td>
                 </tr>
               ) : positions.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="px-4 py-10 text-center text-slate-600">
+                  <td colSpan={14} className="px-4 py-10 text-center text-slate-600">
                     No open positions right now.
                   </td>
                 </tr>
               ) : (
-                positions.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#f0f9ff]/60 transition-colors">
-                    <td className="px-4 py-3 font-bold text-slate-950">
-                      <div>{p.index}</div>
-                      <div className="text-[10px] font-mono font-semibold text-slate-600">
-                        Exit {p.exitTimeIst || '09:16'} IST
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-950">{p.contractSymbol}</td>
-                    <td className="px-4 py-3">
-                      <OptionBadge type={p.optionType} />
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-slate-950">{p.strike}</td>
-                    <td className="px-4 py-3 font-mono text-slate-700">{p.expiry}</td>
-                    <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.entryPremium.toFixed(2)}</td>
-                    <td className="px-4 py-3 text-right font-mono text-slate-950">{p.quantity}</td>
-                    <td className="px-4 py-3 text-right font-mono text-slate-950">{p.lots}</td>
-                    <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.currentPremium.toFixed(2)}</td>
-                    <td
-                      className={`px-4 py-3 text-right font-mono font-bold ${
-                        p.unrealizedPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
-                      }`}
-                    >
-                      {formatInr(p.unrealizedPnl, true)} ({formatPct(p.unrealizedPnlPct)})
-                    </td>
-                    <td className="px-4 py-3 text-slate-700 max-w-[240px]">{p.nextScheduledAction}</td>
-                    <td className="px-4 py-3">
-                      <StateBadge state={p.state} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        onClick={() => handleExitTick(p.id)}
-                        className="ob-btn-primary py-1 px-2.5 text-[11px]"
+                positions.map((p) => {
+                  const isS0920 =
+                    p.exitTimeIst === '09:20' ||
+                    (p.entryOrderId || '').startsWith('LIVE_ENTRY:SENSEX_0920');
+                  const accountLabel =
+                    p.mode === 'PAPER'
+                      ? 'PAPER'
+                      : isS0920
+                      ? s0920ClientId || 'SENSEX 09:20'
+                      : mainClientId || 'MAIN';
+                  const moneyInvested = p.quantity * p.entryPremium;
+
+                  return (
+                    <tr key={p.id} className="hover:bg-[#f0f9ff]/60 transition-colors">
+                      <td className="px-4 py-3 font-bold text-slate-950">
+                        <div>{p.index}</div>
+                        <div className="text-[10px] font-mono font-semibold text-slate-600">
+                          Exit {p.exitTimeIst || '09:16'} IST
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-mono font-semibold text-slate-950">{p.contractSymbol}</div>
+                        <div className="text-[10px] font-mono font-semibold text-slate-600 mt-0.5">
+                          Client ID: <span className="text-slate-900">{accountLabel}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <OptionBadge type={p.optionType} />
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-slate-950">{p.strike}</td>
+                      <td className="px-4 py-3 font-mono text-slate-700">{p.expiry}</td>
+                      <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.entryPremium.toFixed(2)}</td>
+                      <td className="px-4 py-3 text-right font-mono text-slate-950">{p.quantity}</td>
+                      <td className="px-4 py-3 text-right font-mono text-slate-950">{p.lots}</td>
+                      <td className="px-4 py-3 text-right font-mono font-bold text-slate-950">
+                        {formatInr(moneyInvested)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-slate-950">₹{p.currentPremium.toFixed(2)}</td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono font-bold ${
+                          p.unrealizedPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
+                        }`}
                       >
-                        Send Exit Tick
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                        {formatInr(p.unrealizedPnl, true)} ({formatPct(p.unrealizedPnlPct)})
+                      </td>
+                      <td className="px-4 py-3 text-slate-700 max-w-[240px]">{p.nextScheduledAction}</td>
+                      <td className="px-4 py-3">
+                        <StateBadge state={p.state} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => handleExitTick(p.id)}
+                          className="ob-btn-primary py-1 px-2.5 text-[11px]"
+                        >
+                          Send Exit Tick
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
