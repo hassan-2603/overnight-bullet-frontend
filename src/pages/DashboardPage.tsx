@@ -387,9 +387,13 @@ export const DashboardPage: React.FC = () => {
           0,
           data.capital.totalCapital - data.capital.niftyAllocation - data.capital.sensexAllocation
         );
+        const todayCount = data.portfolio.todayTradesCount ?? 0;
+        const todayPnl = data.portfolio.todayNetPnl ?? 0;
         const activePnl =
           data.portfolio.openPositionsCount > 0
             ? data.portfolio.unrealizedPnl
+            : todayCount > 0
+            ? todayPnl
             : data.portfolio.totalNetPnl;
 
         return (
@@ -454,6 +458,8 @@ export const DashboardPage: React.FC = () => {
                 <span className="ob-grad-label">
                   {data.portfolio.openPositionsCount > 0
                     ? `Live Open MTM (${data.portfolio.openPositionsCount} Open)`
+                    : todayCount > 0
+                    ? `Today's Net P&L (${todayCount})`
                     : `Live Net P&L (${data.portfolio.completedTrades})`}
                 </span>
                 <TrendingUp
@@ -477,21 +483,42 @@ export const DashboardPage: React.FC = () => {
               >
                 {data.portfolio.openPositionsCount > 0
                   ? formatInr(data.portfolio.unrealizedPnl, true)
+                  : todayCount > 0
+                  ? formatInr(todayPnl, true)
                   : formatInrCompact(data.portfolio.totalNetPnl, true)}
               </div>
               <div className="text-xs text-sky-200/75 mt-2 font-medium">
-                Realized ({data.portfolio.completedTrades}):{' '}
-                <span
-                  className={
-                    data.portfolio.totalNetPnl > 0
-                      ? 'text-[#4ade80] font-bold'
-                      : data.portfolio.totalNetPnl < 0
-                      ? 'text-[#f87171] font-bold'
-                      : 'text-white font-bold'
-                  }
-                >
-                  {formatInrCompact(data.portfolio.totalNetPnl, true)}
-                </span>{' '}
+                {data.portfolio.openPositionsCount > 0 && todayCount > 0 ? (
+                  <>
+                    Today Realized ({todayCount}):{' '}
+                    <span
+                      className={
+                        todayPnl > 0
+                          ? 'text-[#4ade80] font-bold'
+                          : todayPnl < 0
+                          ? 'text-[#f87171] font-bold'
+                          : 'text-white font-bold'
+                      }
+                    >
+                      {formatInr(todayPnl, true)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    All-Time ({data.portfolio.completedTrades}):{' '}
+                    <span
+                      className={
+                        data.portfolio.totalNetPnl > 0
+                          ? 'text-[#4ade80] font-bold'
+                          : data.portfolio.totalNetPnl < 0
+                          ? 'text-[#f87171] font-bold'
+                          : 'text-white font-bold'
+                      }
+                    >
+                      {formatInrCompact(data.portfolio.totalNetPnl, true)}
+                    </span>
+                  </>
+                )}{' '}
                 · Win: <span className="text-white font-bold">{data.portfolio.winRatePct.toFixed(1)}%</span>
               </div>
             </div>
