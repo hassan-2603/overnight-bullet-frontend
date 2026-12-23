@@ -63,9 +63,9 @@ export const TradeCalendar: React.FC = () => {
     let netPnl = 0;
     for (const d of daysData) {
       totalTrades += d.tradesCount;
-      netPnl += d.netPnl;
-      if (d.netPnl > 0) profitDays++;
-      else if (d.netPnl < 0) lossDays++;
+      netPnl += d.grossPnl;
+      if (d.grossPnl > 0) profitDays++;
+      else if (d.grossPnl < 0) lossDays++;
     }
     return { totalTrades, profitDays, lossDays, netPnl: Number(netPnl.toFixed(2)) };
   }, [daysData]);
@@ -191,7 +191,7 @@ export const TradeCalendar: React.FC = () => {
               const isToday = init.todayIso === cell.dateIso;
 
               const bgTone = summary
-                ? summary.netPnl >= 0
+                ? summary.grossPnl >= 0
                   ? 'bg-emerald-50/90 border-emerald-200 hover:border-emerald-400'
                   : 'bg-red-50/90 border-red-200 hover:border-red-400'
                 : 'bg-white border-sky-200/80 hover:bg-[#f2f9ff] hover:border-sky-300';
@@ -225,10 +225,10 @@ export const TradeCalendar: React.FC = () => {
                   {summary ? (
                     <div
                       className={`text-[11px] font-mono font-bold truncate ${
-                        summary.netPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
+                        summary.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
                       }`}
                     >
-                      {formatInrCompact(summary.netPnl, true)}
+                      {formatInrCompact(summary.grossPnl, true)}
                     </div>
                   ) : (
                     <div className="text-[10px] text-slate-400 font-mono">—</div>
@@ -251,13 +251,13 @@ export const TradeCalendar: React.FC = () => {
               </div>
               {selectedDay && (
                 <div className="text-right">
-                  <div className="ob-label">Day Net P&L</div>
+                  <div className="ob-label">Day P&L</div>
                   <div
                     className={`text-lg font-extrabold font-mono ${
-                      selectedDay.netPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
+                      selectedDay.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
                     }`}
                   >
-                    {formatInr(selectedDay.netPnl, true)}
+                    {formatInr(selectedDay.grossPnl, true)}
                   </div>
                 </div>
               )}
@@ -287,10 +287,10 @@ export const TradeCalendar: React.FC = () => {
                       </div>
                       <span
                         className={`font-mono font-extrabold text-sm ${
-                          t.netPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
+                          t.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'
                         }`}
                       >
-                        {formatInr(t.netPnl, true)}
+                        {formatInr(t.grossPnl, true)}
                       </span>
                     </div>
 
@@ -313,10 +313,10 @@ export const TradeCalendar: React.FC = () => {
 
                     <div className="flex items-center justify-between pt-0.5">
                       <ExitReasonBadge reason={t.exitReason} />
-                      <span className="font-mono text-[11px] text-slate-600">
-                        Gross:{' '}
-                        <strong className={t.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}>
-                          {formatInr(t.grossPnl, true)}
+                      <span className="font-mono text-[11px] text-slate-500">
+                        Pts:{' '}
+                        <strong className={t.optionPoints >= 0 ? 'text-emerald-700' : 'text-red-600'}>
+                          {t.optionPoints >= 0 ? `+${t.optionPoints.toFixed(2)}` : t.optionPoints.toFixed(2)}
                         </strong>
                       </span>
                     </div>

@@ -152,16 +152,10 @@ export const TradeDetailsPage: React.FC = () => {
           <h2 className="text-sm font-bold text-slate-950 pb-2 border-b border-sky-100">
             P&L Accounting
           </h2>
-          <div className="flex justify-between">
-            <span className="text-slate-600">Gross P&L</span>
-            <span className={`font-mono font-semibold ${trade.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+          <div className="flex justify-between pt-1">
+            <span className="text-slate-950 font-bold">Total P&L</span>
+            <span className={`font-mono font-bold ${trade.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
               {formatInr(trade.grossPnl, true)}
-            </span>
-          </div>
-          <div className="flex justify-between border-t border-sky-100 pt-2">
-            <span className="text-slate-950 font-bold">Net P&L</span>
-            <span className={`font-mono font-bold ${trade.netPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-              {formatInr(trade.netPnl, true)}
             </span>
           </div>
           <div className="flex justify-between">
