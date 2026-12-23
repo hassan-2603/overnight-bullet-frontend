@@ -5,7 +5,6 @@ import {
   Lock,
   RefreshCw,
   Save,
-  ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import { api } from '../services/api';
@@ -645,8 +644,8 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. Execution & 5. Charges */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        {/* 4. Execution & Mode Configuration */}
+        <div className="grid grid-cols-1 gap-5">
           <div className="ob-card p-5 space-y-4">
             <h2 className="text-base font-bold text-slate-950">4. Execution & Mode Configuration</h2>
             <div className="flex items-center gap-3 text-xs">
@@ -706,39 +705,6 @@ export const SettingsPage: React.FC = () => {
                 ))}
               </div>
             )}
-          </div>
-
-          <div className="ob-card p-5 space-y-4">
-            <h2 className="text-base font-bold text-slate-950">5. Brokerage & Statutory Charges</h2>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <label className="space-y-1">
-                <span className="text-slate-600 font-medium">Brokerage / Lot / Order (₹)</span>
-                <input
-                  type="number"
-                  value={brokerage}
-                  onChange={(e) => setBrokerage(Number(e.target.value))}
-                  className="ob-input font-mono font-semibold"
-                />
-              </label>
-              <div className="space-y-1">
-                <span className="text-slate-600 font-medium">Timezone</span>
-                <div className="ob-subcard px-3 py-2 font-mono font-semibold text-slate-950">
-                  Asia/Kolkata (IST)
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 pt-1">
-              <div>STT (Sell): <span className="font-mono font-semibold text-slate-950">0.10%</span></div>
-              <div>NSE Exchange: <span className="font-mono font-semibold text-slate-950">0.03503%</span></div>
-              <div>BSE Exchange: <span className="font-mono font-semibold text-slate-950">0.03250%</span></div>
-              <div>SEBI Turnover: <span className="font-mono font-semibold text-slate-950">0.0001%</span></div>
-              <div>Stamp Duty (Buy): <span className="font-mono font-semibold text-slate-950">0.003%</span></div>
-              <div>GST: <span className="font-mono font-semibold text-slate-950">18% on Brok+Exch+SEBI</span></div>
-            </div>
-            <div className="text-[11px] text-slate-600 flex items-start gap-2 pt-2">
-              <ShieldAlert className="w-4 h-4 text-slate-900 shrink-0" />
-              Entry and exit charges are computed separately.
-            </div>
           </div>
         </div>
 

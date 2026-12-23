@@ -317,8 +317,7 @@ export const TradeCalendar: React.FC = () => {
                         Gross:{' '}
                         <strong className={t.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}>
                           {formatInr(t.grossPnl, true)}
-                        </strong>{' '}
-                        · Chg: <strong className="text-red-600">−{formatInr(t.totalCharges)}</strong>
+                        </strong>
                       </span>
                     </div>
                   </div>
@@ -336,7 +335,7 @@ export const TradeCalendar: React.FC = () => {
                 </strong>
               </span>
               <span>
-                Charges: <strong className="text-red-600">−{formatInr(selectedDay.totalCharges)}</strong>
+                Trades: <strong className="text-slate-950">{selectedDay.tradesCount}</strong>
               </span>
             </div>
           )}

@@ -150,21 +150,13 @@ export const TradeDetailsPage: React.FC = () => {
 
         <div className="ob-card p-5 space-y-2.5">
           <h2 className="text-sm font-bold text-slate-950 pb-2 border-b border-sky-100">
-            P&L & Charges Accounting
+            P&L Accounting
           </h2>
           <div className="flex justify-between">
             <span className="text-slate-600">Gross P&L</span>
             <span className={`font-mono font-semibold ${trade.grossPnl >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
               {formatInr(trade.grossPnl, true)}
             </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-600">Total Brokerage</span>
-            <span className="font-mono text-red-600">−{formatInr(trade.totalBrokerage)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-600">Statutory Charges + GST</span>
-            <span className="font-mono text-red-600">−{formatInr(trade.totalStatutoryCharges)}</span>
           </div>
           <div className="flex justify-between border-t border-sky-100 pt-2">
             <span className="text-slate-950 font-bold">Net P&L</span>

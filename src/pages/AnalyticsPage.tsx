@@ -32,7 +32,7 @@ export const AnalyticsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-950">Analytics & Performance Report</h1>
           <p className="text-sm text-slate-600">
-            Computed from historical & executed Overnight Bullet trades (charges included, slippage excluded)
+            Computed from historical & executed Overnight Bullet trades
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs">
